@@ -1,0 +1,17 @@
+{
+  "name": "Photo Layout Studio — Dàn Trang & In Ảnh Chuẩn mm",
+  "short_name": "Photo Studio",
+  "description": "Dàn trang in ảnh Polaroid, Photocard Kpop, ảnh thẻ chuẩn mm trực tiếp trên trình duyệt.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fff8f6",
+  "theme_color": "#ec6b87",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

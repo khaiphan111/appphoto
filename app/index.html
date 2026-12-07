@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="vi" data-theme="blush">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ec6b87" />
+    <title>Photo Studio — Dàn Trang In Ảnh Polaroid, Photocard &amp; Ảnh Thẻ</title>
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Quicksand:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="brand">
+          <img src="./icon.svg" alt="Logo" class="brand-logo-img" />
+          <div>
+            <div class="brand-title">Photo Studio <span class="brand-heart">♡</span></div>
+            <div class="brand-sub">Dàn trang in Polaroid • Photocard • Ảnh thẻ chuẩn mm</div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <!-- 4 Aesthetic Theme Dots -->
+          <div class="theme-switcher" title="Chọn tông màu giao diện">
+            <button class="theme-dot active" data-theme-choice="blush" style="--dot:#ec6b87" title="Kem Sữa &amp; Hồng Phấn"></button>
+            <button class="theme-dot" data-theme-choice="lavender" style="--dot:#8b6ce8" title="Tím Oải Hương"></button>
+            <button class="theme-dot" data-theme-choice="matcha" style="--dot:#6b9071" title="Kem Be &amp; Matcha"></button>
+            <button class="theme-dot" data-theme-choice="rosedark" style="--dot:#2b2233" title="Rose Dark (Chế độ tối)"></button>
+          </div>
+
+          <button id="btnInstallPwa" class="btn btn-ghost btn-sm" style="display:none" title="Cài thành App để dùng offline">
+            📲 <span class="hide-sm">Cài App</span>
+          </button>
+
+          <button id="btnEpsonHelp" class="btn btn-ghost btn-sm" title="Mẹo in chuẩn mm &amp; màu đẹp">
+            <span class="hide-sm">Mẹo in</span>
+            <span class="show-sm">?</span>
+          </button>
+
+          <div class="divider-v hide-sm"></div>
+
+          <button id="btnExportJpg" class="btn btn-secondary btn-sm" title="Xuất JPG 300/600 DPI (nhẹ, tiện gửi Zalo)">
+            <span>JPG</span>
+          </button>
+
+          <button id="btnExportPng" class="btn btn-secondary btn-sm hide-sm" title="Xuất PNG chất lượng gốc">
+            <span>PNG</span>
+          </button>
+
+          <button id="btnExportPdf" class="btn btn-secondary btn-sm" title="Xuất PDF nhiều trang đúng kích thước mm">
+            <span>PDF</span>
+          </button>
+
+          <button id="btnPrint" class="btn btn-primary btn-sm">
+            <span>🖨️ In ngay</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main 3-Column Studio -->
+      <div class="studio-body">
+        <!-- Left Sidebar -->
+        <aside class="sidebar sidebar-left" id="sidebarLeft">
+          <div class="sidebar-tabs">
+            <button class="tab-btn active" data-tab="layout">Bố cục</button>
+            <button class="tab-btn" data-tab="presets">Cỡ sẵn ✨</button>
+            <button class="tab-btn" data-tab="templates">Mẫu (<span id="tplCount">0</span>)</button>
+          </div>
+
+          <div class="sidebar-scroll">
+            <!-- Tab 1: Layout -->
+            <div id="tab-layout" class="panel-stack">
+              <div class="summary-card">
+                <div class="summary-row">
+                  <span class="summary-label">Xếp được trên 1 tờ</span>
+                  <span class="summary-highlight" id="summaryCount">9 ảnh</span>
+                </div>
+                <div class="summary-sub" id="summaryDetail">Lưới 3 cột × 3 hàng • 60×90 mm</div>
+              </div>
+
+              <div class="section">
+                <div class="section-title">📄 Khổ giấy in</div>
+                <select id="selPaper" class="input-select"></select>
+                <div class="segmented-control" style="margin-top:8px">
+                  <button id="btnOrientPortrait" class="active">Giấy Dọc</button>
+                  <button id="btnOrientLandscape">Giấy Ngang</button>
+                </div>
+              </div>
+
+              <div class="section">
+                <div class="section-title">📐 Kích thước khung ảnh (mm)</div>
+                <div class="input-grid-2">
+                  <label class="field">
+                    <span>Rộng (mm)</span>
+                    <input id="inpSlotW" type="number" min="10" max="400" step="1" value="60" />
+                  </label>
+                  <label class="field">
+                    <span>Cao (mm)</span>
+                    <input id="inpSlotH" type="number" min="10" max="400" step="1" value="90" />
+                  </label>
+                </div>
+                <label class="toggle-row" style="margin-top:10px">
+                  <input id="chkAutoRotate" type="checkbox" checked />
+                  <span>Tự xoay khung để xếp nhiều ảnh nhất</span>
+                </label>
+              </div>
+
+              <!-- Border / Polaroid Pastel Section -->
+              <div class="section">
+                <div class="section-title">🎀 Viền ảnh &amp; Polaroid Pastel</div>
+                <div class="segmented-control" id="frameStyleGroup">
+                  <button data-frame="none" class="active">Không viền</button>
+                  <button data-frame="white">Viền đều</button>
+                  <button data-frame="polaroid">Polaroid</button>
+                </div>
+
+                <div id="frameOptionsBox" style="margin-top:10px;display:none;flex-direction:column;gap:8px">
+                  <div class="field">
+                    <span>Màu viền Pastel</span>
+                    <div class="color-swatches" id="frameColorGroup">
+                      <button type="button" class="swatch active" data-color="#ffffff" style="background:#ffffff" title="Trắng tinh"></button>
+                      <button type="button" class="swatch" data-color="#fff6e9" style="background:#fff6e9" title="Kem sữa"></button>
+                      <button type="button" class="swatch" data-color="#ffe4ec" style="background:#ffe4ec" title="Hồng phấn"></button>
+                      <button type="button" class="swatch" data-color="#efe8ff" style="background:#efe8ff" title="Tím pastel"></button>
+                      <button type="button" class="swatch" data-color="#e3f2fd" style="background:#e3f2fd" title="Xanh baby"></button>
+                      <button type="button" class="swatch" data-color="#1f242d" style="background:#1f242d" title="Đen cá tính"></button>
+                    </div>
+                  </div>
+
+                  <label class="field">
+                    <span>Độ dày viền (mm)</span>
+                    <input id="inpFrameMm" type="number" min="1" max="15" step="0.5" value="3" />
+                  </label>
+                </div>
+
+                <label class="slider-field" style="margin-top:10px">
+                  <div class="slider-label">
+                    <span>Bo tròn 4 góc (Photocard)</span>
+                    <span id="valCornerMm">0 mm</span>
+                  </div>
+                  <input id="rngCornerMm" type="range" min="0" max="6" step="0.5" value="0" />
+                </label>
+              </div>
+
+              <div class="section">
+                <div class="section-title">✂️ Lề giấy &amp; Khoảng cách (mm)</div>
+                <label class="toggle-row" style="margin-bottom:8px">
+                  <input id="chkBorderless" type="checkbox" />
+                  <span>In tràn lề (Lề = 0 mm)</span>
+                </label>
+                <div class="input-grid-2">
+                  <label class="field">
+                    <span>Lề giấy (mm)</span>
+                    <input id="inpMargin" type="number" min="0" max="50" step="0.5" value="5" />
+                  </label>
+                  <label class="field">
+                    <span>Khe hở ảnh (mm)</span>
+                    <input id="inpGap" type="number" min="0" max="30" step="0.5" value="3" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="section">
+                <div class="section-title">✨ Đường cắt, Căn mặt &amp; DPI</div>
+                <div class="segmented-control" id="cutMarksGroup">
+                  <button data-cut="none">Không</button>
+                  <button data-cut="corners" class="active">Dấu góc</button>
+                  <button data-cut="dashed">Nét đứt</button>
+                </div>
+                <label class="toggle-row" style="margin-top:10px">
+                  <input id="chkFaceGuide" type="checkbox" />
+                  <span>Hiện khung căn mặt ảnh thẻ (không in ra giấy)</span>
+                </label>
+                <div class="field" style="margin-top:10px">
+                  <span>Chất lượng xuất file / In</span>
+                  <select id="selDpi" class="input-select">
+                    <option value="300">300 DPI (Chuẩn in ảnh — Nhanh)</option>
+                    <option value="600">600 DPI (Siêu nét — File nặng hơn)</option>
+                  </select>
+                </div>
+              </div>
+
+              <form id="formSaveTplQuick" class="section">
+                <div class="section-title">💾 Lưu thành Template dùng lại</div>
+                <div class="inline-form">
+                  <input id="inpTplNameQuick" type="text" placeholder="VD: Photocard 55x85 Hồng" />
+                  <button type="submit" class="btn btn-primary btn-sm">Lưu</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Tab 2: Presets -->
+            <div id="tab-presets" class="panel-stack" style="display:none">
+              <p class="helper-text">
+                Chọn nhanh cỡ in hot nhất (Photocard Kpop, Instax, Polaroid, Ảnh thẻ…), rồi tùy chỉnh thêm ở tab Bố cục.
+              </p>
+              <div id="presetList" class="preset-list"></div>
+            </div>
+
+            <!-- Tab 3: Saved Templates -->
+            <div id="tab-templates" class="panel-stack" style="display:none">
+              <form id="formSaveTplTab" class="inline-form">
+                <input id="inpTplNameTab" type="text" placeholder="Tên mẫu mới..." />
+                <button type="submit" class="btn btn-primary btn-sm">Lưu</button>
+              </form>
+              <div class="btn-row-2">
+                <button id="btnExportTpl" class="btn btn-ghost btn-sm">Xuất JSON</button>
+                <button id="btnImportTpl" class="btn btn-ghost btn-sm">Nhập JSON</button>
+                <input id="inpImportTplFile" type="file" accept="application/json" style="display:none" />
+              </div>
+              <div id="templateList" class="preset-list"></div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Center Canvas Workspace -->
+        <main class="workspace">
+          <div class="workspace-bar">
+            <div class="page-tabs" id="pageTabs"></div>
+
+            <div class="zoom-controls">
+              <button id="btnUndo" class="icon-btn" title="Hoàn tác (Ctrl+Z)" disabled>↶</button>
+              <button id="btnRedo" class="icon-btn" title="Làm lại (Ctrl+Y)" disabled>↷</button>
+              <span class="dim-badge hide-sm" id="dimBadge">210 × 297 mm</span>
+              <button id="btnZoomOut" class="icon-btn" title="Thu nhỏ vùng xem">−</button>
+              <span class="zoom-label" id="zoomLabel">100%</span>
+              <button id="btnZoomIn" class="icon-btn" title="Phóng to vùng xem">+</button>
+            </div>
+          </div>
+
+          <!-- Swap Mode Banner -->
+          <div id="swapBanner" class="swap-banner" style="display:none">
+            <span>⇄ Đang chọn đổi chỗ <strong>ô #<span id="swapSourceNum">1</span></strong> — Bấm vào một ô khác để hoán đổi</span>
+            <button id="btnCancelSwap" class="btn btn-ghost btn-xs">Hủy</button>
+          </div>
+
+          <div class="workspace-stage" id="workspaceStage">
+            <div class="paper-sheet" id="paperSheet"></div>
+          </div>
+
+          <div class="workspace-footer">
+            Chạm ô trống để thêm ảnh • Kéo chuột căn khung • 🔒 Ảnh xử lý 100% trên máy bạn, không tải lên máy chủ
+          </div>
+        </main>
+
+        <!-- Right Sidebar -->
+        <aside class="sidebar sidebar-right" id="sidebarRight">
+          <div class="sidebar-scroll">
+            <!-- Photo Tray -->
+            <div class="section" id="secPhotoTray">
+              <div class="section-header-row">
+                <div class="section-title" style="margin-bottom:0">
+                  🖼️ Khay ảnh (<span id="photoCount">0</span>)
+                </div>
+                <button id="btnUploadPhotos" class="btn btn-primary btn-xs">+ Thêm ảnh</button>
+                <input id="inpUploadPhotos" type="file" accept="image/*" multiple style="display:none" />
+                <input id="inpSingleSlotFile" type="file" accept="image/*" style="display:none" />
+              </div>
+
+              <div id="trayActions" class="btn-row-2" style="margin-top:10px;display:none">
+                <button id="btnBatchFill" class="btn btn-secondary btn-xs" title="Điền tự động toàn bộ ảnh sang nhiều trang">Điền hàng loạt</button>
+                <button id="btnClearPage" class="btn btn-ghost btn-xs" title="Xóa trống trang hiện tại">Dọn trang này</button>
+              </div>
+
+              <div id="uploadDropzone" class="upload-dropzone">
+                <div style="font-size:22px">🌸</div>
+                <div>Bấm để chọn nhiều ảnh</div>
+                <span>Hoặc chạm trực tiếp vào từng ô trống trên tờ giấy</span>
+              </div>
+
+              <div id="photoTrayGrid" class="photo-tray-grid" style="display:none"></div>
+            </div>
+
+            <!-- Selected Slot Editor -->
+            <div class="section" id="secSlotEditor">
+              <div class="section-title" id="editorTitle">✨ Chỉnh ảnh trong ô</div>
+              <div id="editorEmpty" class="empty-box">
+                Chạm vào một ô có ảnh trên trang giấy để chọn filter màu Hàn Quốc, ghi chữ Polaroid, xoay hoặc chỉnh sáng nhé!
+              </div>
+
+              <div id="editorControls" class="editor-stack" style="display:none">
+                <div class="selected-file-meta">
+                  <span id="metaFileName" class="truncate"></span>
+                  <span id="metaFileDim" class="meta-dim"></span>
+                </div>
+
+                <!-- 1-tap Aesthetic Filters -->
+                <div class="field">
+                  <span>Bộ lọc màu nhanh (Filter)</span>
+                  <div class="filter-pills" id="filterPills">
+                    <button type="button" data-filter="none" class="active">Gốc</button>
+                    <button type="button" data-filter="korean">Trong trẻo</button>
+                    <button type="button" data-filter="warm">Nắng ấm</button>
+                    <button type="button" data-filter="bw">Film B&amp;W</button>
+                  </div>
+                </div>
+
+                <div class="segmented-control">
+                  <button id="btnFitFill" class="active">Lấp đầy khung</button>
+                  <button id="btnFitContain">Vừa nguyên ảnh</button>
+                </div>
+
+                <div class="btn-row-3">
+                  <button id="btnRot90" class="btn btn-ghost btn-xs">Xoay 90°</button>
+                  <button id="btnFlipH" class="btn btn-ghost btn-xs">Lật ngang</button>
+                  <button id="btnFlipV" class="btn btn-ghost btn-xs">Lật dọc</button>
+                </div>
+
+                <div class="field" id="captionField">
+                  <span>Chữ viết tay viền dưới (Polaroid)</span>
+                  <input id="inpCaption" type="text" maxlength="40" placeholder="VD: Đà Lạt ♡ 2026" />
+                  <div class="symbol-row" id="symbolRow">
+                    <button type="button" data-sym=" ♡">♡</button>
+                    <button type="button" data-sym=" ✿">✿</button>
+                    <button type="button" data-sym=" ✦">✦</button>
+                    <button type="button" data-sym=" ✨">✨</button>
+                    <button type="button" data-sym=" 🎀">🎀</button>
+                  </div>
+                </div>
+
+                <label class="slider-field">
+                  <div class="slider-label">
+                    <span>Phóng to (Zoom)</span>
+                    <span id="valZoom">100%</span>
+                  </div>
+                  <input id="rngZoom" type="range" min="0.5" max="3" step="0.05" value="1" />
+                </label>
+
+                <label class="slider-field">
+                  <div class="slider-label">
+                    <span>Độ sáng (Brightness)</span>
+                    <span id="valBright">100%</span>
+                  </div>
+                  <input id="rngBright" type="range" min="60" max="150" step="1" value="100" />
+                </label>
+
+                <label class="slider-field">
+                  <div class="slider-label">
+                    <span>Tương phản (Contrast)</span>
+                    <span id="valContrast">100%</span>
+                  </div>
+                  <input id="rngContrast" type="range" min="60" max="150" step="1" value="100" />
+                </label>
+
+                <label class="slider-field">
+                  <div class="slider-label">
+                    <span>Độ tươi màu (Saturation)</span>
+                    <span id="valSat">100%</span>
+                  </div>
+                  <input id="rngSat" type="range" min="0" max="160" step="1" value="100" />
+                </label>
+
+                <div class="btn-row-2" style="margin-top:4px">
+                  <button id="btnApplyAllColor" class="btn btn-secondary btn-xs">Áp màu cả trang</button>
+                  <button id="btnResetSlot" class="btn btn-ghost btn-xs">Đặt lại</button>
+                </div>
+
+                <button id="btnClearSlot" class="btn btn-danger-ghost btn-xs">Xóa ảnh khỏi ô này</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+      <!-- Mobile Bottom Navigation Bar (visible <= 1024px) -->
+      <nav class="mobile-nav" id="mobileNav">
+        <button type="button" class="mobile-nav-btn active" data-mob-tab="canvas">
+          <span>📄</span><span>Tờ giấy</span>
+        </button>
+        <button type="button" class="mobile-nav-btn" data-mob-tab="layout">
+          <span>📐</span><span>Bố cục</span>
+        </button>
+        <button type="button" class="mobile-nav-btn" data-mob-tab="tray">
+          <span>🖼️</span><span>Khay ảnh</span>
+        </button>
+        <button type="button" class="mobile-nav-btn" data-mob-tab="editor">
+          <span>✨</span><span>Chỉnh ảnh</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast" style="display:none"></div>
+
+    <!-- Quick Tap-to-Fill Modal -->
+    <div id="slotPickerModal" class="modal-backdrop" style="display:none">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="slotPickerTitle">Chọn ảnh cho ô #1</h3>
+          <button id="btnClosePicker" class="icon-btn">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:12px">
+          <button id="btnPickFromDevice" class="btn btn-primary btn-sm" style="width:100%">
+            📁 Chọn ảnh từ máy tính / thư viện điện thoại
+          </button>
+          <div style="font-size:12px;color:var(--text-secondary)">
+            Hoặc chạm nhanh ảnh đã tải lên trong khay:
+          </div>
+          <div id="pickerTrayGrid" class="picker-tray-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Print Help Modal -->
+    <div id="epsonModal" class="modal-backdrop" style="display:none">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Mẹo in ảnh chuẩn kích thước &amp; màu xinh</h3>
+          <button id="btnCloseModal" class="icon-btn">✕</button>
+        </div>
+        <div class="modal-body">
+          <ol class="guide-list">
+            <li>
+              <strong>Để ảnh ra đúng từng milimet (Photocard, 60×90, 70×100):</strong> Trong hộp thoại In, chọn <em>Tỉ lệ (Scale)</em> là <strong>100% / Actual Size</strong> và <em>Lề (Margins)</em> là <strong>None (Không có)</strong>.
+            </li>
+            <li>
+              <strong>In màu chuẩn trên máy in Epson:</strong> Chọn <em>Print using system dialog</em> → máy in <strong>Epson</strong> → <em>Preferences</em> → chọn đúng loại giấy ảnh (VD: <em>Epson Photo Glossy</em>) và chất lượng <strong>High</strong>.
+            </li>
+            <li>
+              <strong>Mẹo ảnh sáng đẹp khi in:</strong> Chọn bộ lọc <strong>Trong trẻo</strong> hoặc kéo <em>Độ sáng</em> lên <strong>105% – 110%</strong> rồi bấm <em>Áp màu cả trang</em> vì giấy in thường hơi tối hơn màn hình điện thoại.
+            </li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <!-- Print Guide / Choice Modal -->
+    <div id="printChoiceModal" class="modal-backdrop" style="display:none">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Chuẩn bị in ảnh đúng kích thước (mm)</h3>
+          <button id="btnClosePrintModal" class="icon-btn">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:12px">
+          <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.55">
+            Khi hộp thoại in mở ra, bạn nhớ chỉnh 2 mục sau để ảnh ra đúng kích thước chuẩn:
+            <ul style="padding-left:18px;margin-top:6px">
+              <li><strong>Lề (Margins):</strong> Không có (None)</li>
+              <li><strong>Tỉ lệ (Scale):</strong> 100% (Actual Size / Mặc định)</li>
+            </ul>
+          </div>
+
+          <div class="btn-row-2">
+            <button id="btnConfirmPrintNow" class="btn btn-primary btn-sm">
+              🖨️ Có máy in — In ngay
+            </button>
+            <button id="btnFallbackPdf" class="btn btn-secondary btn-sm">
+              📄 Chưa có — Tải PDF
+            </button>
+          </div>
+
+          <label class="toggle-row">
+            <input id="chkSkipPrintPrompt" type="checkbox" />
+            <span>Lần sau bấm "In ngay" thì mở thẳng hộp thoại in</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
