@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Quicksand:wght@500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Dancing+Script:wght@600&family=Patrick+Hand&family=Quicksand:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./styles.css" />
@@ -71,6 +71,25 @@
           <button id="btnPrint" class="btn btn-primary btn-sm">
             <span>🖨️ <span class="btn-print-label">In ngay</span></span>
           </button>
+        </div>
+
+        <!-- Menu "⋯" gom nút ít dùng — chỉ hiện ở màn hình hẹp (<=640px),
+             để hàng nút trên cùng không bao giờ tràn/cắt (sửa mục 5a). -->
+        <div class="topbar-more-wrap">
+          <button id="btnMoreMenu" class="btn btn-ghost btn-sm" title="Thêm chức năng">⋯</button>
+          <div id="moreMenu" class="more-menu" style="display:none">
+            <div class="more-menu-label">Tông màu giao diện</div>
+            <div class="theme-switcher more-theme-row" title="Chọn tông màu giao diện">
+              <button class="theme-dot" data-theme-choice="blush" style="--dot:#ec6b87" title="Kem Sữa &amp; Hồng Phấn"></button>
+              <button class="theme-dot" data-theme-choice="lavender" style="--dot:#8b6ce8" title="Tím Oải Hương"></button>
+              <button class="theme-dot" data-theme-choice="matcha" style="--dot:#6b9071" title="Kem Be &amp; Matcha"></button>
+              <button class="theme-dot" data-theme-choice="rosedark" style="--dot:#2b2233" title="Rose Dark (Chế độ tối)"></button>
+            </div>
+            <button type="button" class="more-menu-item" data-act="epson">💡 Mẹo in</button>
+            <button type="button" class="more-menu-item" data-act="save">💾 Dự án</button>
+            <button type="button" class="more-menu-item" data-act="open">📂 Mở dự án</button>
+            <button type="button" class="more-menu-item" data-act="install">📲 Cài App</button>
+          </div>
         </div>
       </header>
 
@@ -160,6 +179,15 @@
                 </label>
               </div>
 
+              <!-- Mục Nâng cao (mặc định đóng): gom các thông số kỹ thuật
+                   (lề mm, đường cắt, DPI...) để giao diện chính gọn, dễ hiểu.
+                   Chức năng vẫn đầy đủ — bấm là mở ra được. -->
+              <div class="advanced-wrap">
+                <button type="button" class="advanced-toggle" id="btnAdvancedToggle" aria-expanded="false">
+                  <span>⚙️ Nâng cao — Lề, đường cắt &amp; chất lượng in</span>
+                  <span class="adv-arrow">▾</span>
+                </button>
+                <div class="advanced-body" id="advancedBody" style="display:none">
               <div class="section">
                 <div class="section-title">✂️ Lề giấy &amp; Khoảng cách (mm)</div>
                 <label class="toggle-row" style="margin-bottom:8px">
@@ -197,6 +225,8 @@
                     <option value="300">300 DPI (Chuẩn in ảnh — Nhanh)</option>
                     <option value="600">600 DPI (Siêu nét — File nặng hơn)</option>
                   </select>
+                </div>
+              </div>
                 </div>
               </div>
 
@@ -391,11 +421,65 @@
                     <button type="button" data-sym=" ✦">✦</button>
                     <button type="button" data-sym=" ✨">✨</button>
                     <button type="button" data-sym=" 🎀">🎀</button>
+                    <button type="button" data-sym=" ♥">♥</button>
+                    <button type="button" data-sym=" ★">★</button>
+                    <button type="button" data-sym=" ❀">❀</button>
+                  </div>
+                  <div class="caption-style-row">
+                    <div class="font-pills" id="captionFontGroup">
+                      <button type="button" data-capfont="dancing" class="active" style="font-family:'Dancing Script',cursive">Dancing</button>
+                      <button type="button" data-capfont="caveat" style="font-family:'Caveat',cursive">Caveat</button>
+                      <button type="button" data-capfont="patrick" style="font-family:'Patrick Hand',cursive">Patrick</button>
+                    </div>
+                    <div class="color-swatches caption-color-group" id="captionColorGroup">
+                      <button type="button" class="swatch" data-capcolor="#e75480" style="background:#e75480" title="Hồng"></button>
+                      <button type="button" class="swatch active" data-capcolor="#4a323c" style="background:#4a323c" title="Nâu đậm"></button>
+                      <button type="button" class="swatch" data-capcolor="#1f2937" style="background:#1f2937" title="Đen"></button>
+                      <button type="button" class="swatch" data-capcolor="#ffffff" style="background:#ffffff" title="Trắng"></button>
+                      <button type="button" class="swatch" data-capcolor="#b45309" style="background:#b45309" title="Vàng nâu"></button>
+                    </div>
                   </div>
                   <div class="field-hint" id="captionPolaroidHint" style="display:none">
                     Chữ chỉ hiện trên viền dưới khi khung là Polaroid.
                     <button type="button" id="btnCaptionToPolaroid" class="btn btn-secondary btn-xs" style="margin-top:4px">Đổi sang khung Polaroid</button>
                   </div>
+                </div>
+
+                <div class="field" id="stickerField">
+                  <span>Sticker cute — bấm để dán lên ảnh</span>
+                  <div class="sticker-row" id="stickerRow">
+                    <button type="button" data-sticker="♥" title="Tim">♥</button>
+                    <button type="button" data-sticker="★" title="Ngôi sao">★</button>
+                    <button type="button" data-sticker="✿" title="Hoa">✿</button>
+                    <button type="button" data-sticker="🎀" title="Nơ">🎀</button>
+                    <button type="button" data-sticker="✨" title="Lấp lánh">✨</button>
+                    <button type="button" data-sticker="🦋" title="Bướm">🦋</button>
+                    <button type="button" data-sticker="🌸" title="Hoa anh đào">🌸</button>
+                    <button type="button" data-sticker="💜" title="Tim tím">💜</button>
+                  </div>
+                  <div class="field-hint">Sticker dán rồi thì kéo thả ngay trên ảnh để di chuyển. Bấm vào sticker để chọn, rồi chỉnh ở dưới. Sticker in ra cùng ảnh.</div>
+                  <div id="stickerSelectedControls" style="display:none;flex-direction:column;gap:6px;margin-top:4px">
+                    <div class="btn-row-2">
+                      <button type="button" id="btnStickerRotate" class="btn btn-ghost btn-xs">↻ Xoay sticker</button>
+                      <button type="button" id="btnStickerDelete" class="btn btn-ghost btn-xs">✕ Xóa sticker</button>
+                    </div>
+                    <div class="btn-row-2">
+                      <button type="button" id="btnStickerBigger" class="btn btn-ghost btn-xs">＋ To hơn</button>
+                      <button type="button" id="btnStickerSmaller" class="btn btn-ghost btn-xs">－ Nhỏ hơn</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field" id="patternField">
+                  <span>Khung viền họa tiết</span>
+                  <div class="segmented-control" id="patternGroup">
+                    <button type="button" data-pattern="none" class="active">Không</button>
+                    <button type="button" data-pattern="dots">Chấm bi</button>
+                    <button type="button" data-pattern="hearts">Tim nhỏ</button>
+                    <button type="button" data-pattern="flowers">Hoa nhỏ</button>
+                  </div>
+                  <button type="button" id="btnPatternAllPages" class="btn btn-ghost btn-xs" style="margin-top:6px">Áp họa tiết này cho cả trang</button>
+                  <div class="field-hint">Họa tiết viền quanh mép ảnh, in ra cùng ảnh.</div>
                 </div>
 
                 <div class="field" id="copiesField">
@@ -581,6 +665,25 @@
             <button id="btnJpgCurrent" class="btn btn-primary btn-sm">Trang hiện tại</button>
             <button id="btnJpgAll" class="btn btn-secondary btn-sm">Tất cả các trang</button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Share Modal: hiện sau khi xuất file xong — chia sẻ nhanh qua app đã cài
+         (Zalo/TikTok/Lưu ảnh...) bằng Web Share API, hoặc tải lại file. -->
+    <div id="shareModal" class="modal-backdrop" style="display:none">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="shareModalTitle">Đã xuất xong 🎀</h3>
+          <button id="btnCloseShareModal" class="icon-btn">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:12px">
+          <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.55" id="shareModalText">File đã tải về máy. Bạn có thể chia sẻ ngay sang Zalo, TikTok hoặc lưu vào thư viện ảnh.</div>
+          <div class="btn-row-2">
+            <button id="btnShareFile" class="btn btn-primary btn-sm">📤 Chia sẻ</button>
+            <button id="btnDownloadAgain" class="btn btn-secondary btn-sm">💾 Lưu về máy</button>
+          </div>
+          <div class="field-hint" id="shareModalHint" style="display:none">Trình duyệt này chưa hỗ trợ chia sẻ file — file đã tải về máy, bạn mở thư mục tải về để gửi đi nhé.</div>
         </div>
       </div>
     </div>

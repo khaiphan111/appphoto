@@ -1632,3 +1632,204 @@ body {
     gap: 8px;
   }
 }
+
+/* ===== V13: 5 gợi ý cho đối tượng nữ ===== */
+
+/* --- Menu "⋯" gom nút ít dùng trên màn hình hẹp --- */
+.topbar-more-wrap {
+  display: none;
+  position: relative;
+  flex-shrink: 0;
+}
+.more-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 212px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+  padding: 8px;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.more-menu-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  padding: 4px 8px 2px;
+}
+.more-theme-row {
+  border: none;
+  background: transparent;
+  padding: 4px 8px 8px;
+}
+.more-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.more-menu-item:hover {
+  background: var(--bg-surface);
+}
+@media (max-width: 640px) {
+  /* Màn hình hẹp: chỉ giữ JPG / PDF / In ngay + menu ⋯ trên header.
+     Các nút ít dùng (tông màu, Mẹo in, Dự án, Mở, Cài App) vào trong menu,
+     nên header không bao giờ tràn/cắt nữa — kể cả ở 320px. */
+  .topbar-more-wrap {
+    display: block;
+  }
+  .topbar-actions .theme-switcher,
+  .topbar-actions #btnEpsonHelp,
+  .topbar-actions #btnSaveProject,
+  .topbar-actions #btnOpenProject,
+  .topbar-actions #btnInstallPwa {
+    display: none;
+  }
+}
+
+/* --- Mục "Nâng cao" thu gọn (lề mm, đường cắt, DPI...) --- */
+.advanced-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.advanced-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 38px;
+  padding: 0 13px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.advanced-toggle:hover {
+  border-color: var(--accent);
+}
+.advanced-toggle .adv-arrow {
+  transition: transform 0.15s ease;
+  color: var(--text-secondary);
+}
+.advanced-wrap.open .adv-arrow {
+  transform: rotate(180deg);
+}
+.advanced-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* --- Chữ viết tay: chọn font + màu chữ --- */
+.caption-style-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+}
+.font-pills {
+  display: flex;
+  gap: 5px;
+}
+.font-pills button {
+  flex: 1;
+  height: 28px;
+  border-radius: 99px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-panel);
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+}
+.font-pills button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.caption-color-group .swatch {
+  width: 22px;
+  height: 22px;
+}
+
+/* --- Sticker kéo-thả trên tờ giấy --- */
+.sticker-row {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 5px;
+}
+.sticker-row button {
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  font-size: 17px;
+  cursor: pointer;
+  line-height: 1;
+}
+.sticker-row button:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.slot-sticker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  pointer-events: auto;
+  z-index: 5;
+  line-height: 1;
+  user-select: none;
+  touch-action: none;
+}
+.slot-sticker:active {
+  cursor: grabbing;
+}
+.slot-sticker.selected {
+  outline: 2px dashed var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.slot-pattern-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* --- Mẫu xinh có sẵn trong tab Mẫu --- */
+.builtin-section-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin: 2px 0 0;
+}
+.builtin-card {
+  border: 1.5px solid var(--border);
+}
+.builtin-card:hover {
+  border-color: var(--accent);
+}
+.builtin-emoji {
+  font-size: 26px;
+  line-height: 1.2;
+}

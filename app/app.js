@@ -4,7 +4,7 @@
   // Dấu phiên bản để kiểm chứng đúng bản đã deploy (vd curl app.js | grep APP_BUILD).
   // Đổi số này mỗi lần sửa + bump cache service worker cùng số, vì cổng kiểm tra
   // bằng tính năng (vd "đủ 2 nút xoay") không phân biệt được các bản gần nhau.
-  const APP_BUILD = 'v12';
+  const APP_BUILD = 'v13';
 
   const MM_PER_INCH = 25.4;
   const PT_PER_MM = 72 / 25.4;
@@ -54,6 +54,100 @@
     rosedark: '#17131b'
   };
 
+  // ===== V13: sticker, khung viền họa tiết, font/màu chữ tay, mẫu có sẵn =====
+  // Sticker lưu trong edit.stickers của từng ô: { id, emoji, x, y, size, rot }
+  // x/y là tỉ lệ 0..1 theo rộng/cao của ô; size là tỉ lệ theo rộng ô.
+  const STICKER_SET = ['♥', '★', '✿', '🎀', '✨', '🦋', '🌸', '💜'];
+  const STICKER_FONT = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+
+  // Khung viền họa tiết: vẽ dọc mép trong của khung ảnh (cả preview lẫn xuất file).
+  const PATTERN_STYLES = {
+    none: 'Không',
+    dots: 'Chấm bi',
+    hearts: 'Tim nhỏ',
+    flowers: 'Hoa nhỏ'
+  };
+
+  // Font chữ tay cho chú thích Polaroid (đã nạp qua Google Fonts ở index.html).
+  const CAPTION_FONTS = {
+    dancing: '"Dancing Script", "Segoe UI", cursive',
+    caveat: '"Caveat", "Segoe UI", cursive',
+    patrick: '"Patrick Hand", "Segoe UI", cursive'
+  };
+  const CAPTION_COLORS = {
+    '#e75480': 'Hồng',
+    '#4a323c': 'Nâu đậm',
+    '#1f2937': 'Đen',
+    '#ffffff': 'Trắng',
+    '#b45309': 'Vàng nâu'
+  };
+
+  // Mẫu xinh có sẵn trong tab Mẫu (bấm 1 chạm là dùng ngay, không xóa ảnh
+  // người dùng đã có). Mỗi mẫu gồm: bố cục + khung + họa tiết + chữ mẫu +
+  // sticker mẫu đặt sẵn trên ô đầu tiên có ảnh.
+  const BUILT_IN_TEMPLATES = [
+    {
+      id: 'bt-kpop-pink', emoji: '💜', name: 'Photocard Kpop hồng pastel',
+      desc: '55×85 mm • Viền Polaroid hồng • Tim nhỏ • Chữ tay hồng',
+      config: { paperId: 'A4', orientation: 'portrait', slotWidthMm: 55, slotHeightMm: 85, marginMm: 5, gapMm: 3, autoRotate: true, cutMarks: 'corners', frameStyle: 'polaroid', frameColor: '#ffe4ec', frameMm: 3, cornerRadiusMm: 3, showFaceGuide: false, borderless: false },
+      pattern: 'hearts', caption: 'Yêu ♡', captionFont: 'dancing', captionColor: '#e75480',
+      stickers: [
+        { emoji: '♥', x: 0.14, y: 0.12, size: 0.2, rot: -12 },
+        { emoji: '✨', x: 0.86, y: 0.1, size: 0.18, rot: 10 }
+      ]
+    },
+    {
+      id: 'bt-kpop-lavender', emoji: '✨', name: 'Photocard Kpop tím lavender',
+      desc: '55×85 mm • Viền Polaroid tím • Chấm bi • Chữ tay tím hồng',
+      config: { paperId: 'A4', orientation: 'portrait', slotWidthMm: 55, slotHeightMm: 85, marginMm: 5, gapMm: 3, autoRotate: true, cutMarks: 'corners', frameStyle: 'polaroid', frameColor: '#efe8ff', frameMm: 3, cornerRadiusMm: 3, showFaceGuide: false, borderless: false },
+      pattern: 'dots', caption: 'Sarang ♡', captionFont: 'caveat', captionColor: '#e75480',
+      stickers: [
+        { emoji: '★', x: 0.15, y: 0.12, size: 0.2, rot: -8 },
+        { emoji: '✨', x: 0.85, y: 0.14, size: 0.18, rot: 12 }
+      ]
+    },
+    {
+      id: 'bt-birthday', emoji: '🎂', name: 'Sinh nhật',
+      desc: '60×90 mm • Viền Polaroid kem • Hoa nhỏ • Chữ chúc mừng',
+      config: { paperId: 'A4', orientation: 'portrait', slotWidthMm: 60, slotHeightMm: 90, marginMm: 5, gapMm: 3, autoRotate: true, cutMarks: 'corners', frameStyle: 'polaroid', frameColor: '#fff6e9', frameMm: 3, cornerRadiusMm: 2, showFaceGuide: false, borderless: false },
+      pattern: 'flowers', caption: 'Sinh nhật vui vẻ 🎂', captionFont: 'patrick', captionColor: '#b45309',
+      stickers: [
+        { emoji: '🎀', x: 0.14, y: 0.11, size: 0.2, rot: -10 },
+        { emoji: '✨', x: 0.86, y: 0.12, size: 0.18, rot: 8 }
+      ]
+    },
+    {
+      id: 'bt-valentine', emoji: '💘', name: 'Valentine',
+      desc: '60×90 mm • Viền Polaroid hồng • Tim nhỏ • Chữ yêu thương',
+      config: { paperId: 'A4', orientation: 'portrait', slotWidthMm: 60, slotHeightMm: 90, marginMm: 5, gapMm: 3, autoRotate: true, cutMarks: 'corners', frameStyle: 'polaroid', frameColor: '#ffe4ec', frameMm: 3, cornerRadiusMm: 2, showFaceGuide: false, borderless: false },
+      pattern: 'hearts', caption: 'Yêu thương ♡', captionFont: 'dancing', captionColor: '#e75480',
+      stickers: [
+        { emoji: '♥', x: 0.13, y: 0.12, size: 0.22, rot: -12 },
+        { emoji: '♥', x: 0.87, y: 0.1, size: 0.16, rot: 14 }
+      ]
+    },
+    {
+      id: 'bt-graduation', emoji: '🎓', name: 'Tốt nghiệp',
+      desc: '70×100 mm • Viền Polaroid trắng • Chấm bi • Chữ chúc mừng',
+      config: { paperId: 'A4', orientation: 'portrait', slotWidthMm: 70, slotHeightMm: 100, marginMm: 3, gapMm: 2, autoRotate: true, cutMarks: 'corners', frameStyle: 'polaroid', frameColor: '#ffffff', frameMm: 3, cornerRadiusMm: 0, showFaceGuide: false, borderless: false },
+      pattern: 'dots', caption: 'Tốt nghiệp 2026 🎓', captionFont: 'patrick', captionColor: '#1f2937',
+      stickers: [
+        { emoji: '✨', x: 0.14, y: 0.11, size: 0.18, rot: -8 },
+        { emoji: '★', x: 0.86, y: 0.12, size: 0.2, rot: 10 }
+      ]
+    },
+    {
+      id: 'bt-memory', emoji: '🌸', name: 'Kỷ niệm',
+      desc: '70×100 mm • Viền Polaroid kem • Hoa nhỏ • Chữ kỷ niệm',
+      config: { paperId: 'A4', orientation: 'portrait', slotWidthMm: 70, slotHeightMm: 100, marginMm: 3, gapMm: 2, autoRotate: true, cutMarks: 'corners', frameStyle: 'polaroid', frameColor: '#fff6e9', frameMm: 3, cornerRadiusMm: 2, showFaceGuide: false, borderless: false },
+      pattern: 'flowers', caption: 'Kỷ niệm đẹp ✿', captionFont: 'caveat', captionColor: '#4a323c',
+      stickers: [
+        { emoji: '🌸', x: 0.14, y: 0.11, size: 0.2, rot: -10 },
+        { emoji: '♥', x: 0.86, y: 0.12, size: 0.18, rot: 12 }
+      ]
+    }
+  ];
+
   const DEFAULT_EDIT = {
     fitMode: 'fill',
     zoom: 1,
@@ -68,6 +162,14 @@
     sepia: 0,
     filterPreset: 'none',
     caption: '',
+    captionFont: 'dancing',
+    captionColor: '#4a323c',
+    // V13: sticker dán trên ảnh (kéo-thả, xoay, to/nhỏ, xóa; in ra cùng ảnh)
+    // và khung viền họa tiết ('none' | 'dots' | 'hearts' | 'flowers').
+    // LƯU Ý: mảng stickers mặc định được dùng chung qua spread — mọi chỗ sửa
+    // sticker PHẢI tạo mảng mới (không mutate tại chỗ) để không lây sang ô khác.
+    stickers: [],
+    pattern: 'none',
     faceGuide: { dx: 0, dy: 0, scale: 1 } // vị trí khung căn mặt (sửa I4a)
   };
 
@@ -98,6 +200,7 @@
     pages: [{ id: uid('page'), slots: {} }],
     activePageIndex: 0,
     selectedSlotIndex: null,
+    selectedStickerId: null, // sticker đang chọn trong ô đã chọn (V13)
     swapSourceSlotIndex: null,
     pickerTargetSlotIndex: null,
     viewScale: 1,
@@ -174,6 +277,7 @@
     state.pages = snap.pages;
     state.activePageIndex = Math.min(snap.activePageIndex, state.pages.length - 1);
     state.selectedSlotIndex = null;
+    state.selectedStickerId = null;
     state.swapSourceSlotIndex = null;
     showToast('Đã hoàn tác');
     renderAll();
@@ -187,6 +291,7 @@
     state.pages = snap.pages;
     state.activePageIndex = Math.min(snap.activePageIndex, state.pages.length - 1);
     state.selectedSlotIndex = null;
+    state.selectedStickerId = null;
     state.swapSourceSlotIndex = null;
     showToast('Đã làm lại');
     renderAll();
@@ -368,6 +473,11 @@
   function loadImageObj(src) {
     return new Promise((resolve, reject) => {
       const img = new Image();
+      // V13: ảnh mẫu tải từ picsum.photos (có CORS *) — phải xin CORS thì
+      // canvas xuất file mới không bị "taint" (toDataURL sẽ nổ nếu ảnh
+      // cross-origin không có CORS). Với blob:/data: URL thì thuộc tính này
+      // không có tác dụng phụ.
+      img.crossOrigin = 'anonymous';
       img.onload = () => resolve(img);
       img.onerror = reject;
       img.src = src;
@@ -425,7 +535,7 @@
 
       if (sd && sd.photoId && loaded[sd.photoId]) {
         const img = loaded[sd.photoId];
-        const edit = { ...DEFAULT_EDIT, ...(sd.edit || {}) };
+        const edit = sanitizeEdit(sd.edit);
         const cornerPx = (Number(cfg.cornerRadiusMm) || 0) * pxPerMm;
 
         // Clip outer slot with rounded corners if enabled
@@ -476,13 +586,27 @@
           ctx.save();
           const capHeightPx = insets.bottom * pxPerMm;
           const fontSizePx = Math.max(12, Math.min(capHeightPx * 0.52, w * 0.1));
-          ctx.fillStyle = cfg.frameColor === '#1f242d' ? '#f8fafc' : '#4a323c';
-          ctx.font = `600 ${fontSizePx}px "Dancing Script", "Segoe UI", cursive`;
+          // V13: font + màu chữ tay do người dùng chọn; chờ font web tải xong
+          // rồi mới vẽ để file xuất ra đúng font tay (không rơi về font mặc định).
+          const capFamily = { dancing: 'Dancing Script', caveat: 'Caveat', patrick: 'Patrick Hand' }[edit.captionFont] || 'Dancing Script';
+          try {
+            await document.fonts.load(`600 ${fontSizePx}px "${capFamily}"`);
+          } catch {}
+          ctx.fillStyle =
+            cfg.frameColor === '#1f242d' && edit.captionColor === '#4a323c'
+              ? '#f8fafc'
+              : edit.captionColor || '#4a323c';
+          ctx.font = `600 ${fontSizePx}px ${CAPTION_FONTS[edit.captionFont] || CAPTION_FONTS.dancing}`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(edit.caption.trim(), x + w / 2, y + h - capHeightPx / 2, w - 8 * pxPerMm);
           ctx.restore();
         }
+
+        // V13: khung viền họa tiết + sticker — vẽ lên cùng canvas xuất file
+        // nên JPG/PDF/in đều có, không chỉ hiển thị trên màn hình.
+        drawPatternBorder(ctx, ix, iy, iw, ih, edit.pattern, pxPerMm);
+        drawStickersOnCanvas(ctx, edit.stickers, x, y, w, h);
 
         // Subtle outer border for white/pastel frames
         if (cfg.frameStyle !== 'none') {
@@ -502,6 +626,100 @@
       }
     }
     return { canvas, layout };
+  }
+
+  // ===== V13: khung viền họa tiết + sticker (dùng chung cho preview DOM
+  // và xuất JPG/PDF/in — vẽ bằng cùng một hàm nên nhìn sao in vậy) =====
+  function traceHeartPath(ctx, cx, cy, s) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + s * 0.9);
+    ctx.bezierCurveTo(cx - s * 1.3, cy - s * 0.1, cx - s * 0.7, cy - s, cx, cy - s * 0.25);
+    ctx.bezierCurveTo(cx + s * 0.7, cy - s, cx + s * 1.3, cy - s * 0.1, cx, cy + s * 0.9);
+    ctx.closePath();
+  }
+
+  // Vẽ họa tiết dọc mép trong của khung ảnh (x, y, w, h tính bằng px trên
+  // canvas đang vẽ; pxPerMm để cỡ motif theo đúng tỉ lệ in).
+  function drawPatternBorder(ctx, x, y, w, h, pattern, pxPerMm) {
+    if (!pattern || pattern === 'none' || w <= 0 || h <= 0) return;
+    const m = Math.max(2, 2.2 * (pxPerMm || 1)); // cỡ 1 motif ~2.2mm
+    const step = m * 2.1;
+    const inset = m * 0.95;
+    const rx = x + inset, ry = y + inset, rw = w - inset * 2, rh = h - inset * 2;
+    if (rw <= 0 || rh <= 0) return;
+    const pts = [];
+    for (let px = rx; px <= rx + rw + 0.01; px += step) pts.push([px, ry]);
+    for (let py = ry + step; py <= ry + rh - step * 0.4; py += step) pts.push([rx + rw, py]);
+    for (let px = rx + rw; px >= rx - 0.01; px -= step) pts.push([px, ry + rh]);
+    for (let py = ry + rh - step; py >= ry + step * 0.6; py -= step) pts.push([rx, py]);
+    ctx.save();
+    for (const [px, py] of pts) {
+      if (pattern === 'dots') {
+        ctx.fillStyle = 'rgba(236,107,135,0.85)';
+        ctx.beginPath();
+        ctx.arc(px, py, m * 0.32, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (pattern === 'hearts') {
+        ctx.fillStyle = 'rgba(244,114,160,0.9)';
+        traceHeartPath(ctx, px, py, m * 0.42);
+        ctx.fill();
+      } else if (pattern === 'flowers') {
+        ctx.fillStyle = 'rgba(249,168,212,0.95)';
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
+          ctx.beginPath();
+          ctx.arc(px + Math.cos(a) * m * 0.3, py + Math.sin(a) * m * 0.3, m * 0.26, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(px, py, m * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  // Vẽ sticker lên canvas xuất file (x, y, w, h là khung ô tính bằng px).
+  function drawStickersOnCanvas(ctx, stickers, x, y, w, h) {
+    for (const st of stickers || []) {
+      if (!st || !st.emoji) continue;
+      const px = x + (Number(st.x) || 0.5) * w;
+      const py = y + (Number(st.y) || 0.5) * h;
+      const size = Math.max(8, (Number(st.size) || 0.22) * w);
+      ctx.save();
+      ctx.translate(px, py);
+      if (st.rot) ctx.rotate(((Number(st.rot) || 0) * Math.PI) / 180);
+      ctx.font = `${size}px ${STICKER_FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(st.emoji, 0, 0);
+      ctx.restore();
+    }
+  }
+
+  // Chuẩn hóa edit đọc từ file dự án cũ / dữ liệu lạ: chỉ giữ sticker trong
+  // bộ cho phép, kẹp tọa độ/cỡ vào khoảng hợp lệ, font/màu/họa tiết sai thì
+  // về mặc định (không bao giờ nổ khi render).
+  function sanitizeEdit(edit) {
+    const e = { ...DEFAULT_EDIT, ...(edit || {}) };
+    if (!Array.isArray(e.stickers)) e.stickers = [];
+    else {
+      e.stickers = e.stickers
+        .filter((s) => s && STICKER_SET.includes(s.emoji))
+        .map((s) => ({
+          id: s.id || uid('st'),
+          emoji: s.emoji,
+          x: Math.max(0, Math.min(1, Number(s.x) || 0.5)),
+          y: Math.max(0, Math.min(1, Number(s.y) || 0.5)),
+          size: Math.max(0.05, Math.min(0.6, Number(s.size) || 0.22)),
+          rot: (((Number(s.rot) || 0) % 360) + 360) % 360
+        }));
+    }
+    if (!PATTERN_STYLES[e.pattern]) e.pattern = 'none';
+    if (!CAPTION_FONTS[e.captionFont]) e.captionFont = 'dancing';
+    if (!CAPTION_COLORS[e.captionColor]) e.captionColor = '#4a323c';
+    return e;
   }
 
   function drawCutMarks(ctx, x, y, w, h, pxPerMm, style) {
@@ -606,6 +824,34 @@
     });
   }
 
+  // ===== V13: chia sẻ nhanh sau khi xuất file (Web Share API) =====
+  // File đã tải về máy như cũ; modal hiện thêm nút "Chia sẻ" để máy mở bảng
+  // chia sẻ hệ thống (Zalo / TikTok / Lưu ảnh... tùy app đã cài). Trình duyệt
+  // không hỗ trợ chia sẻ file thì tự ẩn nút Chia sẻ, chỉ giữ "Lưu về máy".
+  let lastExport = null; // { files: [{ blob, name }] }
+  function showShareModal(files, title, text) {
+    lastExport = { files };
+    document.getElementById('shareModalTitle').textContent = title || 'Đã xuất xong 🎀';
+    document.getElementById('shareModalText').textContent =
+      text || 'File đã tải về máy. Bạn có thể chia sẻ ngay sang Zalo, TikTok hoặc lưu vào thư viện ảnh.';
+    const shareBtn = document.getElementById('btnShareFile');
+    const hint = document.getElementById('shareModalHint');
+    let canShareFiles = false;
+    try {
+      canShareFiles =
+        !!navigator.share &&
+        !!window.File &&
+        files.length > 0 &&
+        (!navigator.canShare ||
+          navigator.canShare({ files: files.map((f) => new File([f.blob], f.name, { type: f.blob.type })) }));
+    } catch {
+      canShareFiles = false;
+    }
+    shareBtn.style.display = canShareFiles ? '' : 'none';
+    hint.style.display = canShareFiles ? 'none' : 'block';
+    document.getElementById('shareModal').style.display = 'flex';
+  }
+
   async function handleExportPdf() {
     // Sửa D: chặn xuất file trắng khi chưa có ảnh nào trên mọi trang.
     if (!countPhotosAllPages()) {
@@ -622,13 +868,16 @@
         jpegPages.push({ bytes, pxW: canvas.width, pxH: canvas.height });
       }
       const blob = buildPdfFromJpegs(jpegPages, layout.paperWidthMm, layout.paperHeightMm);
+      const fileName = `PhotoLayout_${state.config.paperId}_${state.config.slotWidthMm}x${state.config.slotHeightMm}mm_${state.config.dpi}dpi.pdf`;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `PhotoLayout_${state.config.paperId}_${state.config.slotWidthMm}x${state.config.slotHeightMm}mm_${state.config.dpi}dpi.pdf`;
+      a.download = fileName;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
       showToast(`Đã xuất PDF chuẩn ${state.config.dpi} DPI`);
+      // V13: hiện nút chia sẻ nhanh sau khi xuất xong.
+      showShareModal([{ blob, name: fileName }], 'Đã xuất PDF xong 🎀');
     } finally {
       setBusy(false);
     }
@@ -645,11 +894,21 @@
       const pg = state.pages[state.activePageIndex];
       const { canvas } = await renderPageToCanvas(pg, state.config);
       const isJpg = format === 'jpg';
+      const fileName = `PhotoLayout_Trang${state.activePageIndex + 1}_${state.config.paperId}_${state.config.slotWidthMm}x${state.config.slotHeightMm}mm_${state.config.dpi}dpi.${format}`;
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, isJpg ? 'image/jpeg' : 'image/png', 0.95));
+      if (!blob) {
+        showToast('Không xuất được file — ảnh đang tải dở, thử lại sau vài giây.');
+        return;
+      }
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = isJpg ? canvas.toDataURL('image/jpeg', 0.95) : canvas.toDataURL('image/png');
-      a.download = `PhotoLayout_Trang${state.activePageIndex + 1}_${state.config.paperId}_${state.config.slotWidthMm}x${state.config.slotHeightMm}mm_${state.config.dpi}dpi.${format}`;
+      a.href = url;
+      a.download = fileName;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
       showToast(`Đã xuất ${format.toUpperCase()} trang ${state.activePageIndex + 1} (${state.config.dpi} DPI)`);
+      // V13: hiện nút chia sẻ nhanh sau khi xuất xong.
+      showShareModal([{ blob, name: fileName }], `Đã xuất ${format.toUpperCase()} xong 🎀`);
     } finally {
       setBusy(false);
     }
@@ -666,16 +925,28 @@
     }
     setBusy(true);
     try {
+      const exported = [];
       for (const { pg, i } of pagesWithPhotos) {
         const { canvas } = await renderPageToCanvas(pg, state.config);
+        const fileName = `PhotoLayout_Trang${i + 1}_${state.config.paperId}_${state.config.slotWidthMm}x${state.config.slotHeightMm}mm_${state.config.dpi}dpi.jpg`;
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.95));
+        if (!blob) {
+          showToast('Không xuất được file — ảnh đang tải dở, thử lại sau vài giây.');
+          return;
+        }
+        exported.push({ blob, name: fileName });
+        const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = canvas.toDataURL('image/jpeg', 0.95);
-        a.download = `PhotoLayout_Trang${i + 1}_${state.config.paperId}_${state.config.slotWidthMm}x${state.config.slotHeightMm}mm_${state.config.dpi}dpi.jpg`;
+        a.href = url;
+        a.download = fileName;
         a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
         // Tải lần lượt, nghỉ ngắn giữa các file để trình duyệt không chặn.
         await new Promise((r) => setTimeout(r, 400));
       }
       showToast(`Đã xuất JPG đủ ${pagesWithPhotos.length} trang có ảnh (${state.config.dpi} DPI)`);
+      // V13: hiện nút chia sẻ nhanh (chia sẻ được cả ${exported.length} file cùng lúc).
+      showShareModal(exported, `Đã xuất JPG ${exported.length} trang xong 🎀`);
     } finally {
       setBusy(false);
     }
@@ -785,7 +1056,7 @@
           const slots = {};
           Object.entries(pg.slots || {}).forEach(([k, sd]) => {
             if (sd && validIds.has(sd.photoId)) {
-              slots[k] = { photoId: sd.photoId, edit: { ...DEFAULT_EDIT, ...(sd.edit || {}) } };
+              slots[k] = { photoId: sd.photoId, edit: sanitizeEdit(sd.edit) };
             }
           });
           return { id: uid('page'), slots };
@@ -1233,45 +1504,100 @@
     return loaded;
   }
 
-  // Sửa F: nút "Thêm ảnh mẫu" trước đây KHÔNG hề có trong code (bản live
-  // cũng không có) nên lúc hiện lúc mất theo lời báo cáo thực ra là không
-  // tồn tại. Giờ thêm hẳn tính năng này: tạo 6 ảnh mẫu bằng canvas ngay
-  // trên máy (không tải từ mạng), bấm là có ảnh để thử dàn trang/in ngay.
-  async function addSamplePhotos() {
-    const samples = [
-      { label: 'Ảnh mẫu 1', bg1: '#f9a8d4', bg2: '#fda4af', emoji: '🌸' },
-      { label: 'Ảnh mẫu 2', bg1: '#a5b4fc', bg2: '#c4b5fd', emoji: '💜' },
-      { label: 'Ảnh mẫu 3', bg1: '#86efac', bg2: '#bef264', emoji: '🌿' },
-      { label: 'Ảnh mẫu 4', bg1: '#fcd34d', bg2: '#fdba74', emoji: '☀️' },
-      { label: 'Ảnh mẫu 5', bg1: '#7dd3fc', bg2: '#a5f3fc', emoji: '🌊' },
-      { label: 'Ảnh mẫu 6', bg1: '#fca5a5', bg2: '#f9a8d4', emoji: '🎀' }
+  // V13: ảnh mẫu giờ là ẢNH THẬT từ picsum.photos (seed cố định nên 6 ảnh
+  // luôn giống nhau mỗi lần bấm). Ảnh tải qua loadImageObj có CORS nên canvas
+  // xuất file không bị "taint". Nếu mất mạng / picsum không tải được thì vẽ
+  // phong cảnh bằng canvas (bầu trời + núi + mặt trời...) thay vì nền trơn +
+  // emoji như trước — vẫn giống ảnh thật để thử mọi tính năng.
+  function makeFallbackScene(seedIdx) {
+    const c = document.createElement('canvas');
+    c.width = 900;
+    c.height = 1200;
+    const ctx = c.getContext('2d');
+    const skies = [
+      ['#fbcfe8', '#fde68a'], ['#c7d2fe', '#ddd6fe'], ['#bbf7d0', '#fef9c3'],
+      ['#fed7aa', '#fbcfe8'], ['#bae6fd', '#e0f2fe'], ['#fecaca', '#fde68a']
     ];
+    const [sky1, sky2] = skies[seedIdx % skies.length];
+    const g = ctx.createLinearGradient(0, 0, 0, 1200);
+    g.addColorStop(0, sky1);
+    g.addColorStop(1, sky2);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 900, 1200);
+    // Mặt trời / mặt trăng
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.beginPath();
+    ctx.arc(680 + (seedIdx % 3) * 30, 210, 90, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath();
+    ctx.arc(680 + (seedIdx % 3) * 30, 210, 130, 0, Math.PI * 2);
+    ctx.fill();
+    // Mây
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    for (const [cx, cy, r] of [[220, 220, 70], [300, 250, 50], [560, 330, 60], [180, 420, 45]]) {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, r * 1.6, r * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Dãy núi xa / gần
+    const hills = [
+      ['#a7c4a0', 0.55, 150], ['#7ba05b', 0.68, 190], ['#4d7c4f', 0.8, 230]
+    ];
+    hills.forEach(([color, baseY, amp], hi) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, 1200);
+      ctx.lineTo(0, 1200 * baseY + Math.sin(hi * 2.1) * 40);
+      for (let x = 0; x <= 900; x += 30) {
+        ctx.lineTo(x, 1200 * baseY + Math.sin(x / 170 + hi * 2.3) * amp * 0.4 + Math.cos(x / 90 + hi) * 26);
+      }
+      ctx.lineTo(900, 1200);
+      ctx.closePath();
+      ctx.fill();
+    });
+    // Mặt nước phản chiếu phía dưới
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.fillRect(0, 980, 900, 220);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    for (let i = 0; i < 14; i++) {
+      const yy = 1000 + i * 15;
+      ctx.fillRect(60 + ((i * 137) % 700), yy, 90 + ((i * 53) % 120), 4);
+    }
+    // Chim
+    ctx.strokeStyle = 'rgba(60,50,60,0.7)';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    for (const [bx, by, s] of [[250, 300, 26], [330, 270, 20], [420, 330, 24]]) {
+      ctx.beginPath();
+      ctx.moveTo(bx - s, by);
+      ctx.quadraticCurveTo(bx - s / 2, by - s * 0.6, bx, by);
+      ctx.quadraticCurveTo(bx + s / 2, by - s * 0.6, bx + s, by);
+      ctx.stroke();
+    }
+    return c;
+  }
+
+  async function addSamplePhotos() {
+    const seeds = ['photostudio-hoa', 'photostudio-bien', 'photostudio-nui', 'photostudio-nang', 'photostudio-rung', 'photostudio-chieu'];
     const loaded = [];
-    for (const s of samples) {
-      const c = document.createElement('canvas');
-      c.width = 900;
-      c.height = 1200;
-      const ctx = c.getContext('2d');
-      const g = ctx.createLinearGradient(0, 0, 900, 1200);
-      g.addColorStop(0, s.bg1);
-      g.addColorStop(1, s.bg2);
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 900, 1200);
-      ctx.fillStyle = 'rgba(255,255,255,0.30)';
-      ctx.beginPath(); ctx.arc(180, 260, 130, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(760, 940, 170, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(700, 180, 70, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.textAlign = 'center';
-      ctx.font = '120px sans-serif';
-      ctx.fillText(s.emoji, 450, 580);
-      ctx.font = '600 54px Quicksand, sans-serif';
-      ctx.fillText(s.label, 450, 700);
-      const url = c.toDataURL('image/jpeg', 0.92);
-      const img = await loadImageObj(url);
+    for (let i = 0; i < seeds.length; i++) {
+      const label = `Ảnh mẫu ${i + 1}`;
+      let img = null;
+      let url = '';
+      try {
+        url = `https://picsum.photos/seed/${seeds[i]}/900/1200`;
+        img = await loadImageObj(url);
+        if (!img.naturalWidth) throw new Error('empty image');
+      } catch {
+        // Mất mạng / picsum lỗi: dùng phong cảnh vẽ bằng canvas.
+        const scene = makeFallbackScene(i);
+        url = scene.toDataURL('image/jpeg', 0.92);
+        img = await loadImageObj(url);
+      }
       loaded.push({
         id: uid('photo'),
-        name: `${s.label}.jpg`,
+        name: `${label}.jpg`,
         url,
         width: img.naturalWidth,
         height: img.naturalHeight,
@@ -1432,14 +1758,70 @@
     });
   }
 
+  // V13: áp 1 mẫu xinh có sẵn — chỉ đổi bố cục/khung + gắn họa tiết, chữ mẫu
+  // và sticker mẫu lên các ô ĐÃ CÓ ảnh; KHÔNG xóa ảnh người dùng, không dọn
+  // trang. Chữ/sticker mẫu chỉ gắn lên ô đầu tiên có ảnh để không rối mắt.
+  function applyBuiltInTemplate(tpl) {
+    pushHistory();
+    state.marginManual = false;
+    Object.assign(state.config, tpl.config);
+    let firstFilled = null;
+    let placedCount = 0;
+    state.pages.forEach((pg) => {
+      Object.values(pg.slots || {}).forEach((sd) => {
+        if (!sd || !sd.photoId) return;
+        placedCount++;
+        const edit = sanitizeEdit(sd.edit);
+        edit.pattern = tpl.pattern;
+        edit.caption = tpl.caption;
+        edit.captionFont = tpl.captionFont;
+        edit.captionColor = tpl.captionColor;
+        sd.edit = edit;
+        if (!firstFilled) firstFilled = sd;
+      });
+    });
+    if (firstFilled && tpl.stickers) {
+      const edit = sanitizeEdit(firstFilled.edit);
+      const existing = edit.stickers || [];
+      edit.stickers = [
+        ...existing,
+        ...tpl.stickers.map((s) => ({ id: uid('st'), ...s }))
+      ].slice(0, 12);
+      firstFilled.edit = edit;
+    }
+    renderAll();
+    showToast(
+      placedCount > 0
+        ? `Đã áp dụng mẫu "${tpl.name}" cho ${placedCount} ảnh trên trang`
+        : `Đã áp dụng mẫu "${tpl.name}" — thêm ảnh vào trang để thấy chữ và sticker mẫu`
+    );
+  }
+
   function renderTemplates() {
-    document.getElementById('tplCount').textContent = state.templates.length;
+    document.getElementById('tplCount').textContent = BUILT_IN_TEMPLATES.length + state.templates.length;
     document.getElementById('btnExportTpl').disabled = state.templates.length === 0;
     const list = document.getElementById('templateList');
     list.innerHTML = '';
-    if (state.templates.length === 0) {
-      list.innerHTML = `<div class="empty-box">Chưa có mẫu nào được lưu. Chỉnh thông số ở tab <strong>Bố cục</strong> rồi đặt tên để lưu lại dùng cho lần sau.</div>`;
-      return;
+
+    // Mẫu xinh có sẵn (luôn hiện đầu tab, bấm 1 chạm là dùng ngay).
+    const builtinTitle = document.createElement('div');
+    builtinTitle.className = 'builtin-section-title';
+    builtinTitle.textContent = '🌸 Mẫu xinh có sẵn — bấm là dùng ngay';
+    list.appendChild(builtinTitle);
+    BUILT_IN_TEMPLATES.forEach((tpl) => {
+      const btn = document.createElement('button');
+      btn.className = 'preset-card builtin-card';
+      btn.innerHTML = `<div class="builtin-emoji">${tpl.emoji}</div><div class="preset-name">${escapeHtml(tpl.name)}</div><div class="preset-desc">${escapeHtml(tpl.desc)}</div>`;
+      btn.onclick = () => applyBuiltInTemplate(tpl);
+      list.appendChild(btn);
+    });
+
+    // Mẫu người dùng đã lưu (như cũ).
+    if (state.templates.length > 0) {
+      const userTitle = document.createElement('div');
+      userTitle.className = 'builtin-section-title';
+      userTitle.textContent = '💾 Mẫu của bạn đã lưu';
+      list.appendChild(userTitle);
     }
     state.templates.forEach((tpl) => {
       const row = document.createElement('div');
@@ -1622,7 +2004,7 @@
     layout.slots.forEach((slot) => {
       const sd = activePage.slots[slot.index];
       const photo = sd ? getPhotoById(sd.photoId) : null;
-      const edit = { ...DEFAULT_EDIT, ...(sd?.edit || {}) };
+      const edit = sanitizeEdit(sd?.edit);
       const isSelected = state.selectedSlotIndex === slot.index;
       const isSwapSource = state.swapSourceSlotIndex === slot.index;
 
@@ -1675,6 +2057,19 @@
         img.style.filter = `brightness(${edit.brightness}%) contrast(${edit.contrast}%) saturate(${edit.saturation}%) sepia(${edit.sepia || 0}%)`;
         img.style.transform = `translate(${edit.offsetX * 100}%, ${edit.offsetY * 100}%) rotate(${edit.rotation}deg) scale(${(edit.flipH ? -1 : 1) * edit.zoom}, ${(edit.flipV ? -1 : 1) * edit.zoom})`;
         clip.appendChild(img);
+
+        // V13: khung viền họa tiết — vẽ lên canvas phủ trên ảnh (cùng hàm vẽ
+        // với lúc xuất file nên preview nhìn sao in vậy).
+        if (edit.pattern && edit.pattern !== 'none') {
+          const patCanvas = document.createElement('canvas');
+          patCanvas.className = 'slot-pattern-canvas';
+          const clipW = Math.max(1, Math.round(wPx - (insets.left + insets.right) * pxPerMm));
+          const clipH = Math.max(1, Math.round(hPx - (insets.top + insets.bottom) * pxPerMm));
+          patCanvas.width = clipW;
+          patCanvas.height = clipH;
+          drawPatternBorder(patCanvas.getContext('2d'), 0, 0, clipW, clipH, edit.pattern, pxPerMm);
+          clip.appendChild(patCanvas);
+        }
 
         if (state.config.showFaceGuide) {
           // Sửa (vòng 2): CẢ hình khung đều kéo được, không chỉ núm kéo. Trước
@@ -1770,7 +2165,12 @@
           cap.className = 'slot-caption-bar';
           const capH = insets.bottom * pxPerMm;
           cap.style.height = `${capH}px`;
-          cap.style.color = frameBg === '#1f242d' ? '#f8fafc' : '#4a323c';
+          // V13: font + màu chữ tay do người dùng chọn.
+          cap.style.fontFamily = CAPTION_FONTS[edit.captionFont] || CAPTION_FONTS.dancing;
+          cap.style.color =
+            frameBg === '#1f242d' && edit.captionColor === '#4a323c'
+              ? '#f8fafc'
+              : edit.captionColor || '#4a323c';
           cap.style.fontSize = `${Math.max(9, Math.min(capH * 0.54, wPx * 0.11))}px`;
           cap.textContent = edit.caption.trim();
           frameBox.appendChild(cap);
@@ -1833,6 +2233,65 @@
           qa.append(bSwap, bRotL, bRot, bDup, bDel);
           frameBox.appendChild(qa);
         }
+
+        // V13: sticker kéo-thả trên ảnh (DOM) — vị trí/cỡ/xoay theo edit.stickers.
+        // Bấm sticker là chọn ô + chọn sticker đó; kéo là di chuyển (lịch sử
+        // Hoàn tác ghi 1 lần khi bắt đầu kéo, như kéo ảnh/khung căn mặt).
+        (edit.stickers || []).forEach((st) => {
+          const stEl = document.createElement('div');
+          stEl.className = `slot-sticker${state.selectedStickerId === st.id && isSelected ? ' selected' : ''}`;
+          stEl.textContent = st.emoji;
+          stEl.style.left = `${(st.x ?? 0.5) * 100}%`;
+          stEl.style.top = `${(st.y ?? 0.5) * 100}%`;
+          stEl.style.fontSize = `${Math.max(10, (st.size || 0.22) * wPx)}px`;
+          stEl.style.transform = `translate(-50%, -50%) rotate(${st.rot || 0}deg)`;
+          stEl.title = 'Kéo để di chuyển sticker — bấm để chọn';
+          stEl.onpointerdown = (se) => {
+            se.stopPropagation();
+            se.preventDefault();
+            if (state.selectedSlotIndex !== slot.index || state.selectedStickerId !== st.id) {
+              state.selectedSlotIndex = slot.index;
+              state.selectedStickerId = st.id;
+              renderEditor();
+            }
+            const startX = se.clientX;
+            const startY = se.clientY;
+            const origX = st.x ?? 0.5;
+            const origY = st.y ?? 0.5;
+            let moved = false;
+            try {
+              stEl.setPointerCapture(se.pointerId);
+            } catch {}
+            const onStMove = (me) => {
+              const nx = Math.max(0, Math.min(1, origX + (me.clientX - startX) / wPx));
+              const ny = Math.max(0, Math.min(1, origY + (me.clientY - startY) / hPx));
+              if (!moved && (Math.abs(me.clientX - startX) > 3 || Math.abs(me.clientY - startY) > 3)) {
+                moved = true;
+                pushHistory();
+              }
+              if (moved) {
+                const sdNow = activePage.slots[slot.index];
+                if (sdNow) {
+                  const cur = sanitizeEdit(sdNow.edit);
+                  cur.stickers = cur.stickers.map((s) => (s.id === st.id ? { ...s, x: nx, y: ny } : s));
+                  sdNow.edit = cur;
+                }
+                stEl.style.left = `${nx * 100}%`;
+                stEl.style.top = `${ny * 100}%`;
+              }
+            };
+            const onStUp = () => {
+              stEl.removeEventListener('pointermove', onStMove);
+              stEl.removeEventListener('pointerup', onStUp);
+              stEl.removeEventListener('pointercancel', onStUp);
+              if (moved) renderWorkspace();
+            };
+            stEl.addEventListener('pointermove', onStMove);
+            stEl.addEventListener('pointerup', onStUp);
+            stEl.addEventListener('pointercancel', onStUp);
+          };
+          frameBox.appendChild(stEl);
+        });
 
         el.appendChild(frameBox);
       } else {
@@ -1913,6 +2372,7 @@
         const wasSelected = state.selectedSlotIndex === slot.index;
         state.selectedSlotIndex = slot.index;
         if (!wasSelected) {
+          state.selectedStickerId = null;
           renderEditor();
         }
 
@@ -2058,6 +2518,7 @@
     title.textContent = idx !== null ? `Chỉnh ảnh trong ô #${idx + 1}` : 'Chỉnh ảnh trong ô';
 
     if (!photo) {
+      state.selectedStickerId = null;
       empty.style.display = 'block';
       ctrls.style.display = 'none';
       return;
@@ -2066,7 +2527,7 @@
     empty.style.display = 'none';
     ctrls.style.display = 'flex';
 
-    const edit = { ...DEFAULT_EDIT, ...(sd.edit || {}) };
+    const edit = sanitizeEdit(sd.edit);
 
     // Sửa I4a: chỉ hiện mục khung căn mặt khi đang bật "Hiện khung căn mặt".
     document.getElementById('faceGuideField').style.display = state.config.showFaceGuide ? 'flex' : 'none';
@@ -2098,6 +2559,19 @@
     document.getElementById('captionField').style.display = 'flex';
     document.getElementById('captionPolaroidHint').style.display =
       state.config.frameStyle === 'polaroid' ? 'none' : 'block';
+
+    // V13: đồng bộ font/màu chữ tay, họa tiết và nút chỉnh sticker đã chọn.
+    document.querySelectorAll('#captionFontGroup button').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.capfont === (edit.captionFont || 'dancing'));
+    });
+    document.querySelectorAll('#captionColorGroup .swatch').forEach((sw) => {
+      sw.classList.toggle('active', sw.dataset.capcolor === (edit.captionColor || '#4a323c'));
+    });
+    document.querySelectorAll('#patternGroup button').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.pattern === (edit.pattern || 'none'));
+    });
+    const selSticker = (edit.stickers || []).find((s) => s.id === state.selectedStickerId) || null;
+    document.getElementById('stickerSelectedControls').style.display = selSticker ? 'flex' : 'none';
 
     document.querySelectorAll('#filterPills button').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.filter === (edit.filterPreset || 'none'));
@@ -2437,7 +2911,13 @@
     document.getElementById('btnShowPanels').onclick = openPanels;
     // Đóng modal đang mở (nếu có): slot picker, Mẹo in, chuẩn bị in, xuất JPG.
     function closeTopModal() {
-      const ids = ['slotPickerModal', 'epsonModal', 'printChoiceModal', 'jpgChoiceModal'];
+      // V13: đóng cả menu ⋯ và modal chia sẻ khi bấm Esc.
+      const moreMenu = document.getElementById('moreMenu');
+      if (moreMenu && moreMenu.style.display !== 'none') {
+        moreMenu.style.display = 'none';
+        return true;
+      }
+      const ids = ['slotPickerModal', 'epsonModal', 'printChoiceModal', 'jpgChoiceModal', 'shareModal'];
       for (const id of ids) {
         const m = document.getElementById(id);
         if (m && m.style.display !== 'none') {
@@ -2812,6 +3292,81 @@
       renderWorkspace();
       renderEditor();
     };
+    // V13: font + màu chữ tay cho chú thích Polaroid.
+    document.querySelectorAll('#captionFontGroup button').forEach((btn) => {
+      btn.onclick = () => { pushHistory(); editActive({ captionFont: btn.dataset.capfont }); };
+    });
+    document.querySelectorAll('#captionColorGroup .swatch').forEach((sw) => {
+      sw.onclick = () => { pushHistory(); editActive({ captionColor: sw.dataset.capcolor }); };
+    });
+    // V13: dán sticker lên ảnh đang chọn (tối đa 12 sticker/ô).
+    const addStickerToSelected = (emoji) => {
+      const sd = state.pages[state.activePageIndex].slots[state.selectedSlotIndex];
+      if (!sd) {
+        showToast('Chạm vào một ô có ảnh trước rồi hãy dán sticker nhé.');
+        return;
+      }
+      const cur = sanitizeEdit(sd.edit);
+      if ((cur.stickers || []).length >= 12) {
+        showToast('Ô này đã có 12 sticker — xóa bớt rồi dán thêm nhé.');
+        return;
+      }
+      pushHistory();
+      const st = { id: uid('st'), emoji, x: 0.5 + (Math.random() - 0.5) * 0.24, y: 0.5 + (Math.random() - 0.5) * 0.24, size: 0.22, rot: 0 };
+      cur.stickers = [...(cur.stickers || []), st];
+      sd.edit = cur;
+      state.selectedStickerId = st.id;
+      renderWorkspace();
+      renderEditor();
+    };
+    document.querySelectorAll('#stickerRow button').forEach((btn) => {
+      btn.onclick = () => addStickerToSelected(btn.dataset.sticker);
+    });
+    // V13: chỉnh sticker đang chọn (xoay / to / nhỏ / xóa).
+    const patchSelectedSticker = (patch) => {
+      const sd = state.pages[state.activePageIndex].slots[state.selectedSlotIndex];
+      if (!sd || !state.selectedStickerId) return;
+      const cur = sanitizeEdit(sd.edit);
+      if (!cur.stickers.some((s) => s.id === state.selectedStickerId)) return;
+      pushHistory();
+      cur.stickers = cur.stickers.map((s) => (s.id === state.selectedStickerId ? { ...s, ...patch(s) } : s));
+      sd.edit = cur;
+      renderWorkspace();
+      renderEditor();
+    };
+    document.getElementById('btnStickerRotate').onclick = () => patchSelectedSticker((s) => ({ rot: (s.rot + 15) % 360 }));
+    document.getElementById('btnStickerBigger').onclick = () => patchSelectedSticker((s) => ({ size: Math.min(0.6, Number((s.size + 0.04).toFixed(2))) }));
+    document.getElementById('btnStickerSmaller').onclick = () => patchSelectedSticker((s) => ({ size: Math.max(0.06, Number((s.size - 0.04).toFixed(2))) }));
+    document.getElementById('btnStickerDelete').onclick = () => {
+      const sd = state.pages[state.activePageIndex].slots[state.selectedSlotIndex];
+      if (!sd || !state.selectedStickerId) return;
+      pushHistory();
+      const cur = sanitizeEdit(sd.edit);
+      cur.stickers = cur.stickers.filter((s) => s.id !== state.selectedStickerId);
+      sd.edit = cur;
+      state.selectedStickerId = null;
+      renderWorkspace();
+      renderEditor();
+      showToast('Đã xóa sticker');
+    };
+    // V13: khung viền họa tiết cho ảnh đang chọn + áp cho cả trang.
+    document.querySelectorAll('#patternGroup button').forEach((btn) => {
+      btn.onclick = () => { pushHistory(); editActive({ pattern: btn.dataset.pattern }); };
+    });
+    document.getElementById('btnPatternAllPages').onclick = () => {
+      const sd = state.pages[state.activePageIndex].slots[state.selectedSlotIndex];
+      if (!sd) return;
+      const pattern = sanitizeEdit(sd.edit).pattern || 'none';
+      pushHistory();
+      const pg = state.pages[state.activePageIndex];
+      Object.keys(pg.slots).forEach((k) => {
+        const item = pg.slots[k];
+        if (item) item.edit = { ...sanitizeEdit(item.edit), pattern };
+      });
+      showToast(pattern === 'none' ? 'Đã bỏ họa tiết viền cho cả trang' : `Đã áp họa tiết "${PATTERN_STYLES[pattern]}" cho cả trang`);
+      renderWorkspace();
+      renderEditor();
+    };
     document.getElementById('rngZoom').oninput = (e) => editActive({ zoom: Number(e.target.value) });
     document.getElementById('rngBright').oninput = (e) => editActive({ brightness: Number(e.target.value), filterPreset: 'custom' });
     document.getElementById('rngContrast').oninput = (e) => editActive({ contrast: Number(e.target.value), filterPreset: 'custom' });
@@ -3021,6 +3576,73 @@
       e.target.value = '';
     };
 
+    // V13: mục "Nâng cao" thu gọn (mặc định đóng) — gom lề mm, đường cắt, DPI.
+    document.getElementById('btnAdvancedToggle').onclick = () => {
+      const wrap = document.querySelector('.advanced-wrap');
+      const body = document.getElementById('advancedBody');
+      const open = body.style.display === 'none';
+      body.style.display = open ? 'flex' : 'none';
+      wrap.classList.toggle('open', open);
+      document.getElementById('btnAdvancedToggle').setAttribute('aria-expanded', String(open));
+    };
+
+    // V13: menu "⋯" trên màn hình hẹp — gom nút ít dùng để header không tràn.
+    const moreMenu = document.getElementById('moreMenu');
+    document.getElementById('btnMoreMenu').onclick = (e) => {
+      e.stopPropagation();
+      moreMenu.style.display = moreMenu.style.display === 'none' ? 'flex' : 'none';
+    };
+    document.addEventListener('click', (e) => {
+      if (moreMenu.style.display !== 'none' && !moreMenu.contains(e.target) && e.target.id !== 'btnMoreMenu') {
+        moreMenu.style.display = 'none';
+      }
+    });
+    document.querySelectorAll('#moreMenu .more-menu-item').forEach((item) => {
+      item.onclick = () => {
+        moreMenu.style.display = 'none';
+        const act = item.dataset.act;
+        if (act === 'epson') document.getElementById('btnEpsonHelp').click();
+        else if (act === 'save') document.getElementById('btnSaveProject').click();
+        else if (act === 'open') document.getElementById('btnOpenProject').click();
+        else if (act === 'install') {
+          if (deferredPwaPrompt) document.getElementById('btnInstallPwa').click();
+          else showToast('Trình duyệt chưa cho cài app lúc này — thử lại sau nhé.');
+        }
+      };
+    });
+
+    // V13: nút trong modal chia sẻ sau khi xuất file.
+    document.getElementById('btnShareFile').onclick = async () => {
+      if (!lastExport || !lastExport.files.length) return;
+      try {
+        const files = lastExport.files.map((f) => new File([f.blob], f.name, { type: f.blob.type }));
+        await navigator.share({ files, title: 'Photo Studio — Ảnh đã dàn trang' });
+        showToast('Đã mở bảng chia sẻ');
+      } catch (err) {
+        // Người dùng hủy chia sẻ (AbortError) thì im lặng, không báo lỗi.
+        if (err && err.name !== 'AbortError') {
+          showToast('Không chia sẻ được — file đã tải về máy, bạn gửi tay từ thư mục tải về nhé.');
+        }
+      }
+    };
+    document.getElementById('btnDownloadAgain').onclick = () => {
+      if (!lastExport) return;
+      lastExport.files.forEach((f) => {
+        const url = URL.createObjectURL(f.blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = f.name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      });
+    };
+    document.getElementById('btnCloseShareModal').onclick = () => {
+      document.getElementById('shareModal').style.display = 'none';
+    };
+    document.getElementById('shareModal').onclick = (e) => {
+      if (e.target.id === 'shareModal') document.getElementById('shareModal').style.display = 'none';
+    };
+
     // PWA install & Service Worker
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -3028,7 +3650,8 @@
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPwaPrompt = e;
-      document.getElementById('btnInstallPwa').style.display = 'inline-flex';
+      // Màn hình hẹp: nút Cài App nằm trong menu ⋯, không hiện nút rời trên header.
+      if (window.innerWidth > 640) document.getElementById('btnInstallPwa').style.display = 'inline-flex';
     });
     document.getElementById('btnInstallPwa').onclick = async () => {
       if (!deferredPwaPrompt) return;
