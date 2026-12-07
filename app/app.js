@@ -1897,6 +1897,7 @@
     // Photo Tray upload & Tap-to-fill picker
     const inpUpload = document.getElementById('inpUploadPhotos');
     document.getElementById('btnUploadPhotos').onclick = () => inpUpload.click();
+    document.getElementById('btnQuickMultiUpload').onclick = () => inpUpload.click();
     document.getElementById('uploadDropzone').onclick = () => inpUpload.click();
     inpUpload.onchange = (e) => { addFiles(e.target.files); e.target.value = ''; };
 
@@ -1916,13 +1917,23 @@
       if (loaded.length && state.pickerTargetSlotIndex !== null) {
         pushHistory();
         const layout = computeLayout(state.config);
-        state.pages[state.activePageIndex].slots[state.pickerTargetSlotIndex] = {
-          photoId: loaded[0].id,
-          edit: buildSmartSlotEdit(loaded[0], layout)
-        };
+        const perPage = Math.max(1, layout.count);
+        let pIdx = state.activePageIndex;
+        let sIdx = state.pickerTargetSlotIndex;
+        for (const item of loaded) {
+          while (pIdx >= state.pages.length) state.pages.push({ id: uid('page'), slots: {} });
+          state.pages[pIdx].slots[sIdx] = {
+            photoId: item.id,
+            edit: buildSmartSlotEdit(item, layout)
+          };
+          sIdx++;
+          if (sIdx >= perPage) { sIdx = 0; pIdx++; }
+        }
         state.selectedSlotIndex = state.pickerTargetSlotIndex;
-        renderWorkspace();
-        renderEditor();
+        if (loaded.length > 1) {
+          showToast(`Đã tự dàn ${loaded.length} ảnh vào tờ A4!`);
+        }
+        renderAll();
       }
       e.target.value = '';
     };

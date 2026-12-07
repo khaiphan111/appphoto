@@ -239,7 +239,10 @@
           <!-- Quick Batch Bar: 6x9 / 7x10 A4 + 5 Auto-Beauty Styles -->
           <div class="quick-batch-bar">
             <div class="quick-size-group">
-              <span class="quick-label">⚡ A4:</span>
+              <button type="button" id="btnQuickMultiUpload" class="btn btn-primary btn-xs" title="Chọn cùng lúc nhiều ảnh từ máy tính hoặc điện thoại để tự dàn lên A4">
+                ➕ Chọn nhiều ảnh
+              </button>
+              <span class="quick-label">A4:</span>
               <button type="button" id="btnQuick6x9" class="quick-pill active" title="A4 xếp 9 ảnh 60×90 mm">6×9 (9 ảnh)</button>
               <button type="button" id="btnQuick7x10" class="quick-pill" title="A4 xếp 8 ảnh 70×100 mm tối ưu">7×10 (8 ảnh)</button>
               <button type="button" id="btnQuickPhotocard" class="quick-pill hide-sm" title="A4 xếp 9 Photocard 55×85 mm bo góc">Card 5.5×8.5</button>
@@ -287,7 +290,7 @@
                 </div>
                 <button id="btnUploadPhotos" class="btn btn-primary btn-xs">+ Thêm ảnh</button>
                 <input id="inpUploadPhotos" type="file" accept="image/*" multiple style="display:none" />
-                <input id="inpSingleSlotFile" type="file" accept="image/*" style="display:none" />
+                <input id="inpSingleSlotFile" type="file" accept="image/*" multiple style="display:none" />
               </div>
 
               <div id="trayActions" class="btn-row-2" style="margin-top:10px;display:none">
