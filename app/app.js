@@ -4,7 +4,7 @@
   // Dấu phiên bản để kiểm chứng đúng bản đã deploy (vd curl app.js | grep APP_BUILD).
   // Đổi số này mỗi lần sửa + bump cache service worker cùng số, vì cổng kiểm tra
   // bằng tính năng (vd "đủ 2 nút xoay") không phân biệt được các bản gần nhau.
-  const APP_BUILD = 'v14';
+  const APP_BUILD = 'v15';
 
   const MM_PER_INCH = 25.4;
   const PT_PER_MM = 72 / 25.4;
@@ -1582,6 +1582,21 @@
     // Sửa (v14): chặn bấm trùng + hiện trạng thái đang tải. Trước đây bấm 2 lần
     // trong lúc picsum đang tải (mất ~5s) thì chạy 2 lượt song song → 12 ảnh
     // trong khay, mà nút vẫn hiện như bình thường nên người dùng tưởng nút hỏng.
+    // Sửa (v15): v14 chỉ chặn bấm đúp TRONG LÚC tải — bấm lại SAU KHI tải xong
+    // vẫn thêm 6 ảnh trùng (khay thành 12). Giờ chỉ thêm những mẫu chưa có
+    // trong khay (nhận diện bằng seed); nếu đủ 6 mẫu rồi thì báo và không thêm.
+    const seeds = ['photostudio-hoa', 'photostudio-bien', 'photostudio-nui', 'photostudio-nang', 'photostudio-rung', 'photostudio-chieu'];
+    const hasSample = (seed, idx) =>
+      state.photos.some((p) => p._sampleSeed === seed
+        || (typeof p.url === 'string' && p.url.includes(`/seed/${seed}/`))
+        || p.name === `Ảnh mẫu ${idx + 1}.jpg`);
+    const missing = seeds
+      .map((seed, idx) => ({ seed, idx }))
+      .filter(({ seed, idx }) => !hasSample(seed, idx));
+    if (missing.length === 0) {
+      showToast('Ảnh mẫu đã có đủ trong khay rồi');
+      return;
+    }
     if (state._sampleLoading) return;
     state._sampleLoading = true;
     const sampleBtn = document.getElementById('btnSamplePhotos');
@@ -1591,14 +1606,13 @@
       sampleBtn.textContent = '⏳ Đang tải ảnh mẫu...';
     }
     try {
-    const seeds = ['photostudio-hoa', 'photostudio-bien', 'photostudio-nui', 'photostudio-nang', 'photostudio-rung', 'photostudio-chieu'];
     const loaded = [];
-    for (let i = 0; i < seeds.length; i++) {
+    for (const { seed, idx: i } of missing) {
       const label = `Ảnh mẫu ${i + 1}`;
       let img = null;
       let url = '';
       try {
-        url = `https://picsum.photos/seed/${seeds[i]}/900/1200`;
+        url = `https://picsum.photos/seed/${seed}/900/1200`;
         img = await loadImageObj(url);
         if (!img.naturalWidth) throw new Error('empty image');
       } catch {
@@ -1615,7 +1629,8 @@
         height: img.naturalHeight,
         stats: analyzePhotoStats(img),
         _rawImg: img,
-        enhancedCache: {}
+        enhancedCache: {},
+        _sampleSeed: seed
       });
     }
     state.photos.push(...loaded);
