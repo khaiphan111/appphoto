@@ -713,6 +713,9 @@
           name: p.name,
           width: p.width,
           height: p.height,
+          // Sửa lỗi Đặt lại: giữ lại liên kết ảnh gốc để mở dự án xong nút
+          // Đặt lại vẫn trả ô về ảnh gốc được (không có thì bỏ qua, không lỗi).
+          whitenedFrom: p.whitenedFrom || undefined,
           dataUrl: await photoToDataUrl(p)
         });
       }
@@ -766,7 +769,8 @@
             height: img.naturalHeight,
             stats: analyzePhotoStats(img),
             _rawImg: img,
-            enhancedCache: {}
+            enhancedCache: {},
+            whitenedFrom: p.whitenedFrom || undefined
           });
         } catch {}
       }
@@ -1510,6 +1514,35 @@
   // Sửa I4a: khung căn mặt giờ nhận vị trí/kích thước từ edit.faceGuide
   // (kéo di chuyển được, có nút "Căn giữa mặt" và chỉnh cỡ khung).
   // Đây chỉ là khung hướng dẫn hiển thị trên màn hình, KHÔNG in ra giấy.
+  // Sửa lỗi khung căn mặt kéo ra ngoài ô: giới hạn dx/dy theo đúng kích thước
+  // oval hiện tại (bán kính × scale) và kích thước vùng ảnh của ô.
+  // Hình học thật của khung (đã đo bằng Chrome thật, không phải đoán): SVG
+  // phủ kín chiều rộng vùng ảnh, cao = rộng × 133/100 theo tỉ lệ viewBox
+  // (thẻ <svg> có viewBox nhưng không đặt width/height nên chiều cao suy ra
+  // từ tỉ lệ nội tại, neo ở mép trên vùng ảnh — KHÔNG co đều theo cả 2 chiều
+  // như preserveAspectRatio meet vẫn tưởng). Vì vậy điểm vẽ y = viewBox_y ×
+  // rộng/100, translate(dy%) tính theo chiều cao SVG (= rộng × 1.33), còn
+  // translate(dx%) tính theo chiều rộng. Oval trong viewBox 100×133 có tâm
+  // (50, 48), rx=22, ry=28; núm kéo nằm ở ĐÁY OVAL (cy=76) để khi kéo khung
+  // xuống hết cỡ núm vẫn còn trong ô, kéo về được (trước đây núm ở cy=130
+  // cuối khung: kéo xuống là núm tuột khỏi ô, bị cắt mất, không kéo về được).
+  // Transform là translate(dx, dy) scale() với gốc ở giữa hộp SVG, nên tâm
+  // oval sau biến đổi (theo đơn vị rộng W, r = cao/rộng của vùng ảnh):
+  // x = 0.5 + dx, y = 0.665 − 0.185·scale + 1.33·dy; chặn 4 mép oval không
+  // vượt vùng ảnh, đồng thời chặn đáy theo núm kéo (chặt hơn oval một chút).
+  // Chỉ tỉ lệ r mới quyết định giới hạn nên hàm nhận rộng/cao bằng mm hay px
+  // đều được.
+  function clampFaceGuide(fg, areaW, areaH) {
+    const scale = Math.min(1.5, Math.max(0.6, Number(fg.scale) || 1));
+    const r = areaH / areaW;
+    const loX = -0.5 + 0.22 * scale;
+    const hiX = 0.5 - 0.22 * scale;
+    const loY = -(0.665 - 0.465 * scale) / 1.33;
+    const hiY = (r - 0.665 - 0.16 * scale) / 1.33;
+    const cl = (v, lo, hi) => (lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v)));
+    return { dx: cl(Number(fg.dx) || 0, loX, hiX), dy: cl(Number(fg.dy) || 0, loY, hiY), scale };
+  }
+
   function createFaceGuideSvg(faceGuide) {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
@@ -1527,7 +1560,7 @@
       <path d="M14 133 C16 98, 32 88, 50 88 C68 88, 84 98, 86 133" fill="none" stroke="rgba(59,130,246,0.55)" stroke-width="1.2" stroke-dasharray="3 2"/>
       <line x1="20" y1="45" x2="80" y2="45" stroke="rgba(59,130,246,0.45)" stroke-width="0.9" stroke-dasharray="2 2"/>
       <line x1="50" y1="10" x2="50" y2="123" stroke="rgba(59,130,246,0.35)" stroke-width="0.8" stroke-dasharray="2 3"/>
-      <circle class="face-guide-handle" cx="50" cy="130" r="6.5" fill="#3b82f6" stroke="#ffffff" stroke-width="1.5">
+      <circle class="face-guide-handle" cx="50" cy="76" r="6.5" fill="#3b82f6" stroke="#ffffff" stroke-width="1.5">
         <title>Kéo để di chuyển khung căn mặt</title>
       </circle>
     `;
@@ -1633,31 +1666,42 @@
         if (state.config.showFaceGuide) {
           // Sửa B: chỉ núm kéo (tay cầm) của khung mới bắt sự kiện chuột — bấm vào
           // phần còn lại của khung/ảnh vẫn chọn được ô như bình thường.
-          const guideSvg = createFaceGuideSvg(edit.faceGuide);
+          const guideSvg = createFaceGuideSvg(
+            // Sửa lỗi khung kéo ra ngoài ô: hiển thị luôn theo giá trị đã giới
+            // hạn (dự phòng cho dữ liệu cũ/dự án mở lại có dx/dy vượt giới hạn).
+            clampFaceGuide(edit.faceGuide, slot.widthMm - insets.left - insets.right, slot.heightMm - insets.top - insets.bottom)
+          );
           const guideHandle = guideSvg.querySelector('.face-guide-handle');
           guideHandle.addEventListener('pointerdown', (ge) => {
             ge.stopPropagation();
             ge.preventDefault();
             const startX = ge.clientX;
             const startY = ge.clientY;
-            const orig = { ...(edit.faceGuide || { dx: 0, dy: 0, scale: 1 }) };
+            // Sửa lỗi khung kéo ra ngoài ô: đo đúng vùng ảnh (clip) để tính
+            // delta kéo và giới hạn theo oval (clampFaceGuide) thay vì chặn
+            // cứng ±0.3 như trước (với oval rx=22% thì ±0.3 đã đủ đẩy oval
+            // vượt mép ô). Giá trị gốc cũng giới hạn trước để không bị nhảy.
+            // Lưu ý: translate(dy%) tính theo chiều cao của hộp SVG
+            // (= rộng clip × 133/100), không phải chiều cao clip, nên delta
+            // dọc chia cho svgH để khung bám đúng con trỏ chuột.
+            const clipRect = clip.getBoundingClientRect();
+            const clipW = Math.max(1, clipRect.width);
+            const clipH = Math.max(1, clipRect.height);
+            const svgH = clipW * 133 / 100;
+            const orig = clampFaceGuide({ ...(edit.faceGuide || { dx: 0, dy: 0, scale: 1 }) }, clipW, clipH);
             let moved = false;
             try {
               guideHandle.setPointerCapture(ge.pointerId);
             } catch {}
             const onGuideMove = (me) => {
-              const dx = (me.clientX - startX) / wPx;
-              const dy = (me.clientY - startY) / hPx;
+              const dx = (me.clientX - startX) / clipW;
+              const dy = (me.clientY - startY) / svgH;
               if (!moved && (Math.abs(me.clientX - startX) > 3 || Math.abs(me.clientY - startY) > 3)) {
                 moved = true;
                 pushHistory();
               }
               if (moved) {
-                const fg = {
-                  ...orig,
-                  dx: Math.max(-0.3, Math.min(0.3, orig.dx + dx)),
-                  dy: Math.max(-0.3, Math.min(0.3, orig.dy + dy))
-                };
+                const fg = clampFaceGuide({ ...orig, dx: orig.dx + dx, dy: orig.dy + dy }, clipW, clipH);
                 const sdNow = activePage.slots[slot.index];
                 if (sdNow) {
                   sdNow.edit = { ...DEFAULT_EDIT, ...(sdNow.edit || {}), faceGuide: fg };
@@ -2191,7 +2235,11 @@
       height: newImg.naturalHeight,
       stats: analyzePhotoStats(newImg),
       _rawImg: newImg,
-      enhancedCache: {}
+      enhancedCache: {},
+      // Sửa lỗi "Đặt lại" không hoàn tác làm trắng nền: ghi lại ảnh gốc để
+      // nút Đặt lại trả ô về đúng ảnh này. Dùng chuỗi (whitenedFrom || id)
+      // nên làm trắng nền lần 2 trên ảnh đã trắng vẫn trỏ về ảnh gốc thật.
+      whitenedFrom: photo.whitenedFrom || photo.id
     };
     pushHistory();
     state.photos.push(newPhoto);
@@ -2734,16 +2782,24 @@
     document.getElementById('rngContrast').oninput = (e) => editActive({ contrast: Number(e.target.value), filterPreset: 'custom' });
     document.getElementById('rngSat').oninput = (e) => editActive({ saturation: Number(e.target.value), filterPreset: 'custom' });
     document.getElementById('btnResetSlot').onclick = () => {
-      // Sửa A: chỉ đặt lại khi đang chọn ô có ảnh; trước đây bấm khi chưa chọn gì
-      // vẫn đẩy 1 mục rỗng vào lịch sử Hoàn tác (editActive tự bỏ qua nhưng
-      // pushHistory thì không). Bản thân reset không động tới photoId nên ảnh đã
-      // làm trắng nền vẫn ở trong ô, chỉ đưa chỉnh sửa về mặc định.
+      // Sửa: "Đặt lại" giờ hoàn tác cả làm trắng nền — trả ô về ảnh gốc
+      // trước khi làm trắng (nhờ whitenedFrom ghi lúc tạo ảnh trắng nền).
+      // Ảnh đã làm trắng vẫn còn trong khay, chỉ ô được trả về ảnh gốc;
+      // nếu ảnh gốc không còn trong khay thì giữ nguyên ảnh hiện tại.
+      // pushHistory() chạy trước mọi thay đổi nên Hoàn tác vẫn trả lại đúng
+      // trạng thái trước khi đặt lại (ảnh trắng nền + chỉnh sửa cũ).
       const sd = state.pages[state.activePageIndex].slots[state.selectedSlotIndex];
       if (!sd) {
         showToast('Chưa chọn ảnh để đặt lại.');
         return;
       }
       pushHistory();
+      const curPhoto = getPhotoById(sd.photoId);
+      const origId = curPhoto && curPhoto.whitenedFrom;
+      if (origId && getPhotoById(origId)) {
+        sd.photoId = origId;
+        showToast('Đã đặt lại về ảnh gốc.');
+      }
       editActive({ ...DEFAULT_EDIT });
     };
     document.getElementById('btnClearSlot').onclick = () => {
@@ -2810,17 +2866,26 @@
       editActive({ faceGuide: { dx: 0, dy: 0, scale: 1 } });
       showToast('Đã căn khung mặt về giữa ô');
     };
+    // Sửa lỗi khung kéo ra ngoài ô: phóng to khung cũng có thể đẩy oval vượt
+    // mép nên sau khi đổi scale phải giới hạn lại dx/dy theo oval mới.
+    const clampFaceGuideForSelected = (fg) => {
+      const layout = computeLayout(state.config);
+      const slot = layout.slots[state.selectedSlotIndex];
+      if (!slot) return fg;
+      const insets = getFrameInsetsMm(state.config, slot.widthMm, slot.heightMm);
+      return clampFaceGuide(fg, slot.widthMm - insets.left - insets.right, slot.heightMm - insets.top - insets.bottom);
+    };
     document.getElementById('btnFaceSmaller').onclick = () => {
       const sd = state.pages[state.activePageIndex].slots[state.selectedSlotIndex];
       const cur = sd?.edit?.faceGuide || { dx: 0, dy: 0, scale: 1 };
       pushHistory();
-      editActive({ faceGuide: { ...cur, scale: Math.max(0.6, Number((cur.scale - 0.15).toFixed(2))) } });
+      editActive({ faceGuide: clampFaceGuideForSelected({ ...cur, scale: Math.max(0.6, Number((cur.scale - 0.15).toFixed(2))) }) });
     };
     document.getElementById('btnFaceBigger').onclick = () => {
       const sd = state.pages[state.activePageIndex].slots[state.selectedSlotIndex];
       const cur = sd?.edit?.faceGuide || { dx: 0, dy: 0, scale: 1 };
       pushHistory();
-      editActive({ faceGuide: { ...cur, scale: Math.min(1.5, Number((cur.scale + 0.15).toFixed(2))) } });
+      editActive({ faceGuide: clampFaceGuideForSelected({ ...cur, scale: Math.min(1.5, Number((cur.scale + 0.15).toFixed(2))) }) });
     };
 
     // Sửa I4b: làm trắng nền (cơ bản, không AI) + hiển thị ngưỡng đã chọn.
