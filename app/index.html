@@ -373,8 +373,11 @@
                   <button id="btnFitContain">Vừa nguyên ảnh</button>
                 </div>
 
-                <div class="btn-row-3">
-                  <button id="btnRot90" class="btn btn-ghost btn-xs">Xoay 90°</button>
+                <div class="btn-row-2">
+                  <button id="btnRotLeft" class="btn btn-ghost btn-xs">↺ Xoay trái 90°</button>
+                  <button id="btnRot90" class="btn btn-ghost btn-xs">↻ Xoay phải 90°</button>
+                </div>
+                <div class="btn-row-2" style="margin-top:6px">
                   <button id="btnFlipH" class="btn btn-ghost btn-xs">Lật ngang</button>
                   <button id="btnFlipV" class="btn btn-ghost btn-xs">Lật dọc</button>
                 </div>
@@ -388,6 +391,10 @@
                     <button type="button" data-sym=" ✦">✦</button>
                     <button type="button" data-sym=" ✨">✨</button>
                     <button type="button" data-sym=" 🎀">🎀</button>
+                  </div>
+                  <div class="field-hint" id="captionPolaroidHint" style="display:none">
+                    Chữ chỉ hiện trên viền dưới khi khung là Polaroid.
+                    <button type="button" id="btnCaptionToPolaroid" class="btn btn-secondary btn-xs" style="margin-top:4px">Đổi sang khung Polaroid</button>
                   </div>
                 </div>
 
@@ -407,7 +414,7 @@
                     <button type="button" id="btnFaceSmaller" class="btn btn-ghost btn-xs">Khung nhỏ</button>
                     <button type="button" id="btnFaceBigger" class="btn btn-ghost btn-xs">Khung lớn</button>
                   </div>
-                  <div class="field-hint">Kéo trực tiếp khung xanh trên ảnh để di chuyển. Chỉ là khung hướng dẫn, không in ra giấy.</div>
+                  <div class="field-hint">Kéo núm tròn xanh ở dưới khung để di chuyển khung. Bấm vào ảnh vẫn chọn được ô bình thường. Chỉ là khung hướng dẫn, không in ra giấy.</div>
                 </div>
 
                 <div class="field" id="bgWhiteField">

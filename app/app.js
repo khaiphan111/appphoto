@@ -1519,13 +1519,17 @@
     const fg = faceGuide || { dx: 0, dy: 0, scale: 1 };
     svg.style.transform = `translate(${(fg.dx || 0) * 100}%, ${(fg.dy || 0) * 100}%) scale(${fg.scale || 1})`;
     svg.style.transformOrigin = 'center center';
-    svg.style.pointerEvents = 'auto';
-    svg.style.cursor = 'move';
+    // Sửa B: KHÔNG tự bật pointer-events trên cả khung phủ nữa — CSS đã đặt
+    // .face-guide-overlay { pointer-events: none } để click xuyên qua khung chọn được ảnh.
+    // Chỉ núm kéo (tay cầm) mới nhận sự kiện chuột, kéo nó để di chuyển khung.
     svg.innerHTML = `
       <ellipse cx="50" cy="48" rx="22" ry="28" fill="none" stroke="rgba(59,130,246,0.65)" stroke-width="1.2" stroke-dasharray="3 2"/>
       <path d="M14 133 C16 98, 32 88, 50 88 C68 88, 84 98, 86 133" fill="none" stroke="rgba(59,130,246,0.55)" stroke-width="1.2" stroke-dasharray="3 2"/>
       <line x1="20" y1="45" x2="80" y2="45" stroke="rgba(59,130,246,0.45)" stroke-width="0.9" stroke-dasharray="2 2"/>
       <line x1="50" y1="10" x2="50" y2="123" stroke="rgba(59,130,246,0.35)" stroke-width="0.8" stroke-dasharray="2 3"/>
+      <circle class="face-guide-handle" cx="50" cy="130" r="6.5" fill="#3b82f6" stroke="#ffffff" stroke-width="1.5">
+        <title>Kéo để di chuyển khung căn mặt</title>
+      </circle>
     `;
     return svg;
   }
@@ -1627,9 +1631,11 @@
         clip.appendChild(img);
 
         if (state.config.showFaceGuide) {
-          // Sửa I4a: kéo trực tiếp khung xanh để di chuyển khung căn mặt.
+          // Sửa B: chỉ núm kéo (tay cầm) của khung mới bắt sự kiện chuột — bấm vào
+          // phần còn lại của khung/ảnh vẫn chọn được ô như bình thường.
           const guideSvg = createFaceGuideSvg(edit.faceGuide);
-          guideSvg.addEventListener('pointerdown', (ge) => {
+          const guideHandle = guideSvg.querySelector('.face-guide-handle');
+          guideHandle.addEventListener('pointerdown', (ge) => {
             ge.stopPropagation();
             ge.preventDefault();
             const startX = ge.clientX;
@@ -1637,7 +1643,7 @@
             const orig = { ...(edit.faceGuide || { dx: 0, dy: 0, scale: 1 }) };
             let moved = false;
             try {
-              guideSvg.setPointerCapture(ge.pointerId);
+              guideHandle.setPointerCapture(ge.pointerId);
             } catch {}
             const onGuideMove = (me) => {
               const dx = (me.clientX - startX) / wPx;
@@ -1660,14 +1666,14 @@
               }
             };
             const onGuideUp = () => {
-              guideSvg.removeEventListener('pointermove', onGuideMove);
-              guideSvg.removeEventListener('pointerup', onGuideUp);
-              guideSvg.removeEventListener('pointercancel', onGuideUp);
+              guideHandle.removeEventListener('pointermove', onGuideMove);
+              guideHandle.removeEventListener('pointerup', onGuideUp);
+              guideHandle.removeEventListener('pointercancel', onGuideUp);
               if (moved) renderWorkspace();
             };
-            guideSvg.addEventListener('pointermove', onGuideMove);
-            guideSvg.addEventListener('pointerup', onGuideUp);
-            guideSvg.addEventListener('pointercancel', onGuideUp);
+            guideHandle.addEventListener('pointermove', onGuideMove);
+            guideHandle.addEventListener('pointerup', onGuideUp);
+            guideHandle.addEventListener('pointercancel', onGuideUp);
           });
           clip.appendChild(guideSvg);
         }
@@ -1716,9 +1722,18 @@
             renderWorkspace();
           };
 
+          // Sửa D: xoay trái/phải riêng trên thanh công cụ của ảnh.
+          const bRotL = document.createElement('button');
+          bRotL.textContent = '↺';
+          bRotL.title = 'Xoay trái 90°';
+          bRotL.onclick = () => {
+            pushHistory();
+            updateSlotEdit(slot.index, { rotation: ((edit.rotation - 90) % 360 + 360) % 360 });
+          };
+
           const bRot = document.createElement('button');
           bRot.textContent = '↻';
-          bRot.title = 'Xoay 90°';
+          bRot.title = 'Xoay phải 90°';
           bRot.onclick = () => {
             pushHistory();
             updateSlotEdit(slot.index, { rotation: (edit.rotation + 90) % 360 });
@@ -1748,7 +1763,7 @@
             renderEditor();
           };
 
-          qa.append(bSwap, bRot, bDup, bDel);
+          qa.append(bSwap, bRotL, bRot, bDup, bDel);
           frameBox.appendChild(qa);
         }
 
@@ -2009,8 +2024,13 @@
     if (document.activeElement !== inpCap) {
       inpCap.value = edit.caption || '';
     }
-    document.getElementById('captionField').style.display =
-      state.config.frameStyle === 'polaroid' ? 'flex' : 'none';
+    // Sửa C: "Ghi chữ" có thật trong code nhưng trước đây chỉ hiện khi khung là
+    // Polaroid (mặc định khung là "Không viền") nên người thử không tìm thấy.
+    // Giờ hiện luôn khi đã chọn ảnh; nếu khung chưa phải Polaroid thì hiện gợi ý
+    // + nút 1 chạm đổi sang Polaroid để chữ hiện lên ảnh và in ra được.
+    document.getElementById('captionField').style.display = 'flex';
+    document.getElementById('captionPolaroidHint').style.display =
+      state.config.frameStyle === 'polaroid' ? 'none' : 'block';
 
     document.querySelectorAll('#filterPills button').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.filter === (edit.filterPreset || 'none'));
@@ -2040,6 +2060,57 @@
   // trắng các điểm ảnh gần màu nền theo ngưỡng người dùng chỉnh. Hiệu quả
   // nhất với ảnh nền trơn một màu; ảnh nền phức tạp có thể bị lem.
   // Ảnh gốc trong khay được GIỮ NGUYÊN — kết quả lưu thành ảnh mới trong khay.
+  // Sửa A: cắt canvas về khung chứa chủ thể còn lại sau khi làm trắng nền.
+  // Nguyên nhân "Đặt lại làm mất ảnh đã làm trắng": bản thân nút Đặt lại KHÔNG xóa
+  // ảnh (đã kiểm chứng: ô, photoId và ảnh đều còn nguyên sau khi đặt lại) — mà ảnh
+  // sau khi làm trắng chỉ còn ~0.25% điểm không-trắng (ảnh mẫu: nền hồng bị tô trắng
+  // gần hết, chỉ còn viền emoji mờ), nên khi Đặt lại đưa zoom về 100% thì chủ thể
+  // thu lại thành 1 chấm nhỏ giữa tờ trắng, nhìn như ô trống. Cắt về đúng chủ thể
+  // thì ảnh đã làm trắng luôn hiện rõ trong ô, trước và sau khi Đặt lại.
+  // Dò bằng lưới thô 24×24: 1 ô chỉ được tính khi có >2% điểm không-trắng (loại
+  // nhiễu JPEG lẻ tẻ). Không cắt khi toàn trắng hoặc chủ thể đã gần đầy khung.
+  function cropCanvasToContent(c, ctx) {
+    const w = c.width, h = c.height;
+    const d = ctx.getImageData(0, 0, w, h).data;
+    const cols = 24, rows = 24;
+    const cw = w / cols, ch = h / rows;
+    let minC = cols, maxC = -1, minR = rows, maxR = -1;
+    for (let r = 0; r < rows; r++) {
+      for (let col = 0; col < cols; col++) {
+        let nonWhite = 0, total = 0;
+        const x0 = Math.floor(col * cw), x1 = Math.min(w, Math.ceil((col + 1) * cw));
+        const y0 = Math.floor(r * ch), y1 = Math.min(h, Math.ceil((r + 1) * ch));
+        for (let y = y0; y < y1; y += 2) {
+          for (let x = x0; x < x1; x += 2) {
+            const i = (y * w + x) * 4;
+            total++;
+            if (d[i] < 245 || d[i + 1] < 245 || d[i + 2] < 245) nonWhite++;
+          }
+        }
+        if (total > 0 && nonWhite / total > 0.02) {
+          if (col < minC) minC = col;
+          if (col > maxC) maxC = col;
+          if (r < minR) minR = r;
+          if (r > maxR) maxR = r;
+        }
+      }
+    }
+    if (maxC < 0) return null;
+    const padX = Math.round(w * 0.04), padY = Math.round(h * 0.04);
+    const x0 = Math.max(0, Math.floor(minC * cw) - padX);
+    const y0 = Math.max(0, Math.floor(minR * ch) - padY);
+    const x1 = Math.min(w, Math.ceil((maxC + 1) * cw) + padX);
+    const y1 = Math.min(h, Math.ceil((maxR + 1) * ch) + padY);
+    const cropW = x1 - x0, cropH = y1 - y0;
+    if (cropW <= 0 || cropH <= 0) return null;
+    if (cropW * cropH >= w * h * 0.9) return null;
+    const out = document.createElement('canvas');
+    out.width = cropW;
+    out.height = cropH;
+    out.getContext('2d').drawImage(c, x0, y0, cropW, cropH, 0, 0, cropW, cropH);
+    return out;
+  }
+
   async function whitenBackgroundForSelectedSlot() {
     const idx = state.selectedSlotIndex;
     if (idx === null) return;
@@ -2079,17 +2150,38 @@
       return [r / n, g / n, b / n];
     };
     const corners = [sample(0, 0), sample(w - 8, 0), sample(0, h - 8), sample(w - 8, h - 8)];
-    const bg = [0, 1, 2].map((ch) => corners.reduce((s, cc) => s + cc[ch], 0) / 4);
+    // Sửa A (bổ sung): nền thường là gradient (đậm/nhạt dần theo vị trí) nên so mọi
+    // điểm với 1 màu nền trung bình sẽ để sót vệt nền loang — các vệt này kéo khung
+    // cắt chủ thể lệch khỏi chủ thể thật, ảnh đã làm trắng vẫn trông như trống.
+    // Ước lượng màu nền THEO VỊ TRÍ bằng nội suy song tuyến từ màu 4 góc: mỗi điểm
+    // chỉ bị tô trắng khi gần với màu nền ngay tại vị trí đó.
+    const topBg = [], botBg = [];
+    for (let x = 0; x < w; x++) {
+      const fx = w > 1 ? x / (w - 1) : 0;
+      topBg.push([0, 1, 2].map((ch) => corners[0][ch] + (corners[1][ch] - corners[0][ch]) * fx));
+      botBg.push([0, 1, 2].map((ch) => corners[2][ch] + (corners[3][ch] - corners[2][ch]) * fx));
+    }
     let changed = 0;
-    for (let i = 0; i < d.length; i += 4) {
-      const dist = Math.sqrt((d[i] - bg[0]) ** 2 + (d[i + 1] - bg[1]) ** 2 + (d[i + 2] - bg[2]) ** 2);
-      if (dist < thresh) {
-        d[i] = 255; d[i + 1] = 255; d[i + 2] = 255;
-        changed++;
+    for (let y = 0; y < h; y++) {
+      const fy = h > 1 ? y / (h - 1) : 0;
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        const t = topBg[x], b = botBg[x];
+        const bgR = t[0] + (b[0] - t[0]) * fy;
+        const bgG = t[1] + (b[1] - t[1]) * fy;
+        const bgB = t[2] + (b[2] - t[2]) * fy;
+        const dist = Math.sqrt((d[i] - bgR) ** 2 + (d[i + 1] - bgG) ** 2 + (d[i + 2] - bgB) ** 2);
+        if (dist < thresh) {
+          d[i] = 255; d[i + 1] = 255; d[i + 2] = 255;
+          changed++;
+        }
       }
     }
     ctx.putImageData(imgData, 0, 0);
-    const url = c.toDataURL('image/jpeg', 0.95);
+    // Sửa A: cắt về đúng chủ thể còn lại để ảnh đã làm trắng không thành tờ trắng
+    // gần như trống trong ô (xem cropCanvasToContent).
+    const croppedCanvas = cropCanvasToContent(c, ctx);
+    const url = (croppedCanvas || c).toDataURL('image/jpeg', 0.95);
     const newImg = await loadImageObj(url);
     const newPhoto = {
       id: uid('photo'),
@@ -2105,7 +2197,7 @@
     state.photos.push(newPhoto);
     pg.slots[idx] = { photoId: newPhoto.id, edit: { ...DEFAULT_EDIT, ...(sd.edit || {}) } };
     const pct = Math.round((changed / (w * h)) * 100);
-    showToast(`Đã làm trắng nền (đổi ${pct}% điểm ảnh, ngưỡng ${thresh}) — ảnh gốc trong khay vẫn giữ nguyên`);
+    showToast(`Đã làm trắng nền (đổi ${pct}% điểm ảnh, ngưỡng ${thresh})${croppedCanvas ? ' — đã cắt về đúng chủ thể để ảnh không bị nhỏ lọt thỏm' : ''} — ảnh gốc trong khay vẫn giữ nguyên`);
     renderAll();
   }
 
@@ -2598,6 +2690,11 @@
       const sd = state.pages[state.activePageIndex].slots[state.selectedSlotIndex];
       if (sd) { pushHistory(); editActive({ rotation: ((sd.edit?.rotation || 0) + 90) % 360 }); }
     };
+    // Sửa D: nút xoay trái riêng (trước đây chỉ có 1 nút xoay 90° theo 1 chiều).
+    document.getElementById('btnRotLeft').onclick = () => {
+      const sd = state.pages[state.activePageIndex].slots[state.selectedSlotIndex];
+      if (sd) { pushHistory(); editActive({ rotation: (((sd.edit?.rotation || 0) - 90) % 360 + 360) % 360 }); }
+    };
     document.getElementById('btnFlipH').onclick = () => {
       const sd = state.pages[state.activePageIndex].slots[state.selectedSlotIndex];
       if (sd) { pushHistory(); editActive({ flipH: !sd.edit?.flipH }); }
@@ -2624,11 +2721,31 @@
       };
     });
     document.getElementById('inpCaption').oninput = (e) => editActive({ caption: e.target.value });
+    // Sửa C: 1 chạm đổi khung sang Polaroid để chữ ghi tay hiện lên ảnh/in ra được.
+    document.getElementById('btnCaptionToPolaroid').onclick = () => {
+      pushHistory();
+      state.config.frameStyle = 'polaroid';
+      syncLeftInputs();
+      renderWorkspace();
+      renderEditor();
+    };
     document.getElementById('rngZoom').oninput = (e) => editActive({ zoom: Number(e.target.value) });
     document.getElementById('rngBright').oninput = (e) => editActive({ brightness: Number(e.target.value), filterPreset: 'custom' });
     document.getElementById('rngContrast').oninput = (e) => editActive({ contrast: Number(e.target.value), filterPreset: 'custom' });
     document.getElementById('rngSat').oninput = (e) => editActive({ saturation: Number(e.target.value), filterPreset: 'custom' });
-    document.getElementById('btnResetSlot').onclick = () => { pushHistory(); editActive({ ...DEFAULT_EDIT }); };
+    document.getElementById('btnResetSlot').onclick = () => {
+      // Sửa A: chỉ đặt lại khi đang chọn ô có ảnh; trước đây bấm khi chưa chọn gì
+      // vẫn đẩy 1 mục rỗng vào lịch sử Hoàn tác (editActive tự bỏ qua nhưng
+      // pushHistory thì không). Bản thân reset không động tới photoId nên ảnh đã
+      // làm trắng nền vẫn ở trong ô, chỉ đưa chỉnh sửa về mặc định.
+      const sd = state.pages[state.activePageIndex].slots[state.selectedSlotIndex];
+      if (!sd) {
+        showToast('Chưa chọn ảnh để đặt lại.');
+        return;
+      }
+      pushHistory();
+      editActive({ ...DEFAULT_EDIT });
+    };
     document.getElementById('btnClearSlot').onclick = () => {
       if (state.selectedSlotIndex !== null) {
         pushHistory();
