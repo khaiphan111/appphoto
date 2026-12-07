@@ -1,6 +1,11 @@
 (function () {
   'use strict';
 
+  // Dấu phiên bản để kiểm chứng đúng bản đã deploy (vd curl app.js | grep APP_BUILD).
+  // Đổi số này mỗi lần sửa + bump cache service worker cùng số, vì cổng kiểm tra
+  // bằng tính năng (vd "đủ 2 nút xoay") không phân biệt được các bản gần nhau.
+  const APP_BUILD = 'v12';
+
   const MM_PER_INCH = 25.4;
   const PT_PER_MM = 72 / 25.4;
   const STORAGE_TPL_KEY = 'epson_photo_layout_templates_v1';
@@ -1514,31 +1519,34 @@
   // Sửa I4a: khung căn mặt giờ nhận vị trí/kích thước từ edit.faceGuide
   // (kéo di chuyển được, có nút "Căn giữa mặt" và chỉnh cỡ khung).
   // Đây chỉ là khung hướng dẫn hiển thị trên màn hình, KHÔNG in ra giấy.
-  // Sửa lỗi khung căn mặt kéo ra ngoài ô: giới hạn dx/dy theo đúng kích thước
-  // oval hiện tại (bán kính × scale) và kích thước vùng ảnh của ô.
-  // Hình học thật của khung (đã đo bằng Chrome thật, không phải đoán): SVG
-  // phủ kín chiều rộng vùng ảnh, cao = rộng × 133/100 theo tỉ lệ viewBox
-  // (thẻ <svg> có viewBox nhưng không đặt width/height nên chiều cao suy ra
-  // từ tỉ lệ nội tại, neo ở mép trên vùng ảnh — KHÔNG co đều theo cả 2 chiều
-  // như preserveAspectRatio meet vẫn tưởng). Vì vậy điểm vẽ y = viewBox_y ×
-  // rộng/100, translate(dy%) tính theo chiều cao SVG (= rộng × 1.33), còn
-  // translate(dx%) tính theo chiều rộng. Oval trong viewBox 100×133 có tâm
-  // (50, 48), rx=22, ry=28; núm kéo nằm ở ĐÁY OVAL (cy=76) để khi kéo khung
-  // xuống hết cỡ núm vẫn còn trong ô, kéo về được (trước đây núm ở cy=130
-  // cuối khung: kéo xuống là núm tuột khỏi ô, bị cắt mất, không kéo về được).
-  // Transform là translate(dx, dy) scale() với gốc ở giữa hộp SVG, nên tâm
-  // oval sau biến đổi (theo đơn vị rộng W, r = cao/rộng của vùng ảnh):
-  // x = 0.5 + dx, y = 0.665 − 0.185·scale + 1.33·dy; chặn 4 mép oval không
-  // vượt vùng ảnh, đồng thời chặn đáy theo núm kéo (chặt hơn oval một chút).
+  // Sửa lỗi khung căn mặt kéo ra ngoài ô (vòng 2): giới hạn theo TOÀN BỘ hình
+  // khung, không chỉ oval. Bản sửa trước chỉ chặn oval (rx=22) + núm kéo nên
+  // cung vai vẫn lọt ra ngoài: đo bằng Chrome thật, kéo hết cỡ sang trái thì
+  // cung vai thừa 15px ngoài ô, kéo xuống hết cỡ thì cung vai nằm hẳn dưới ô.
+  // Hình học thật (đã đo bằng Chrome thật, không phải đoán): hộp SVG = rộng W,
+  // cao 1.33W, neo ở mép trên vùng ảnh (thẻ <svg> có viewBox nhưng không đặt
+  // width/height nên chiều cao suy ra từ tỉ lệ nội tại — CSS inset:0 chỉ neo
+  // vị trí, không ép chiều cao). Toàn bộ hình khung trong viewBox 100×133 có
+  // khung bao x∈[14,86], y∈[10,133] (oval + cung vai + đường kẻ + núm kéo).
+  // Transform là translate(dx, dy) scale() với gốc ở giữa hộp SVG, nên theo
+  // đơn vị rộng W (r = cao/rộng của vùng ảnh):
+  // x' = 0.5 ± 0.36·s + dx ∈ [0,1];
+  // y' trên = 0.665 − 0.565·s + 1.33·dy ≥ 0; y' dưới = 0.665 + 0.665·s + 1.33·dy ≤ r.
+  // Từ đó: dx ∈ [−0.5+0.36s, 0.5−0.36s]; dy ∈ [(−0.665+0.565s)/1.33,
+  // (r−0.665−0.665s)/1.33]; muốn hình vừa ô thì cần 0.72s ≤ 1 và 1.23s ≤ r,
+  // nên scale tối đa = min(1.5, 1.389, r/1.23) — khổ 6×9 ≈ 1.22, 3×4 ≈ 1.08,
+  // khổ vuông ≈ 0.81 (cung vai gần chạm mép trên/dưới nên không phóng to hơn
+  // được; nút "Khung lớn" tới ngưỡng này sẽ dừng + báo đã tối đa).
   // Chỉ tỉ lệ r mới quyết định giới hạn nên hàm nhận rộng/cao bằng mm hay px
   // đều được.
   function clampFaceGuide(fg, areaW, areaH) {
-    const scale = Math.min(1.5, Math.max(0.6, Number(fg.scale) || 1));
     const r = areaH / areaW;
-    const loX = -0.5 + 0.22 * scale;
-    const hiX = 0.5 - 0.22 * scale;
-    const loY = -(0.665 - 0.465 * scale) / 1.33;
-    const hiY = (r - 0.665 - 0.16 * scale) / 1.33;
+    const maxScale = Math.min(1.5, 1 / 0.72, r / 1.23);
+    const scale = Math.min(maxScale, Math.max(0.6, Number(fg.scale) || 1));
+    const loX = -0.5 + 0.36 * scale;
+    const hiX = 0.5 - 0.36 * scale;
+    const loY = (-0.665 + 0.565 * scale) / 1.33;
+    const hiY = (r - 0.665 - 0.665 * scale) / 1.33;
     const cl = (v, lo, hi) => (lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v)));
     return { dx: cl(Number(fg.dx) || 0, loX, hiX), dy: cl(Number(fg.dy) || 0, loY, hiY), scale };
   }
@@ -1554,8 +1562,13 @@
     svg.style.transformOrigin = 'center center';
     // Sửa B: KHÔNG tự bật pointer-events trên cả khung phủ nữa — CSS đã đặt
     // .face-guide-overlay { pointer-events: none } để click xuyên qua khung chọn được ảnh.
-    // Chỉ núm kéo (tay cầm) mới nhận sự kiện chuột, kéo nó để di chuyển khung.
+    // Chỉ các hình "mồi" vô hình (.face-guide-hit, nét dày trong suốt) và núm
+    // kéo mới nhận chuột để kéo khung (xem CSS).
     svg.innerHTML = `
+      <ellipse class="face-guide-hit" cx="50" cy="48" rx="22" ry="28" fill="none" stroke="rgba(0,0,0,0)" stroke-width="12"/>
+      <path class="face-guide-hit" d="M14 133 C16 98, 32 88, 50 88 C68 88, 84 98, 86 133" fill="none" stroke="rgba(0,0,0,0)" stroke-width="12"/>
+      <line class="face-guide-hit" x1="20" y1="45" x2="80" y2="45" stroke="rgba(0,0,0,0)" stroke-width="10"/>
+      <line class="face-guide-hit" x1="50" y1="10" x2="50" y2="123" stroke="rgba(0,0,0,0)" stroke-width="10"/>
       <ellipse cx="50" cy="48" rx="22" ry="28" fill="none" stroke="rgba(59,130,246,0.65)" stroke-width="1.2" stroke-dasharray="3 2"/>
       <path d="M14 133 C16 98, 32 88, 50 88 C68 88, 84 98, 86 133" fill="none" stroke="rgba(59,130,246,0.55)" stroke-width="1.2" stroke-dasharray="3 2"/>
       <line x1="20" y1="45" x2="80" y2="45" stroke="rgba(59,130,246,0.45)" stroke-width="0.9" stroke-dasharray="2 2"/>
@@ -1664,23 +1677,33 @@
         clip.appendChild(img);
 
         if (state.config.showFaceGuide) {
-          // Sửa B: chỉ núm kéo (tay cầm) của khung mới bắt sự kiện chuột — bấm vào
-          // phần còn lại của khung/ảnh vẫn chọn được ô như bình thường.
+          // Sửa (vòng 2): CẢ hình khung đều kéo được, không chỉ núm kéo. Trước
+          // đây chỉ núm kéo (~14px) bắt chuột, còn nét oval/cung vai thì xuyên
+          // click xuống ô → ô hiểu là kéo-ảnh (pan) nên ảnh bị đẩy ra khỏi ô,
+          // trông như ảnh biến mất (đo bằng Chrome thật: kéo từ mép trái oval
+          // thì ảnh translate(-100%, 0%), khung không nhúc nhích). Giờ bấm vào
+          // bất kỳ nét nào của khung cũng kéo KHUNG; bấm vào phần trống của ô
+          // vẫn chọn/kéo ảnh như thường (CSS chỉ bật pointer-events trên nét
+          // vẽ + núm kéo, phần còn lại của SVG vẫn xuyên click).
           const guideSvg = createFaceGuideSvg(
             // Sửa lỗi khung kéo ra ngoài ô: hiển thị luôn theo giá trị đã giới
             // hạn (dự phòng cho dữ liệu cũ/dự án mở lại có dx/dy vượt giới hạn).
             clampFaceGuide(edit.faceGuide, slot.widthMm - insets.left - insets.right, slot.heightMm - insets.top - insets.bottom)
           );
-          const guideHandle = guideSvg.querySelector('.face-guide-handle');
-          guideHandle.addEventListener('pointerdown', (ge) => {
+          guideSvg.addEventListener('pointerdown', (ge) => {
             ge.stopPropagation();
             ge.preventDefault();
+            // Bấm vào khung cũng chọn ô này (chỉ cập nhật panel, KHÔNG vẽ lại
+            // tờ giấy để không phá thao tác kéo đang diễn ra).
+            if (state.selectedSlotIndex !== slot.index) {
+              state.selectedSlotIndex = slot.index;
+              renderEditor();
+            }
             const startX = ge.clientX;
             const startY = ge.clientY;
             // Sửa lỗi khung kéo ra ngoài ô: đo đúng vùng ảnh (clip) để tính
-            // delta kéo và giới hạn theo oval (clampFaceGuide) thay vì chặn
-            // cứng ±0.3 như trước (với oval rx=22% thì ±0.3 đã đủ đẩy oval
-            // vượt mép ô). Giá trị gốc cũng giới hạn trước để không bị nhảy.
+            // delta kéo và giới hạn theo toàn bộ hình khung (clampFaceGuide).
+            // Giá trị gốc cũng giới hạn trước để không bị nhảy.
             // Lưu ý: translate(dy%) tính theo chiều cao của hộp SVG
             // (= rộng clip × 133/100), không phải chiều cao clip, nên delta
             // dọc chia cho svgH để khung bám đúng con trỏ chuột.
@@ -1691,7 +1714,7 @@
             const orig = clampFaceGuide({ ...(edit.faceGuide || { dx: 0, dy: 0, scale: 1 }) }, clipW, clipH);
             let moved = false;
             try {
-              guideHandle.setPointerCapture(ge.pointerId);
+              guideSvg.setPointerCapture(ge.pointerId);
             } catch {}
             const onGuideMove = (me) => {
               const dx = (me.clientX - startX) / clipW;
@@ -1710,14 +1733,14 @@
               }
             };
             const onGuideUp = () => {
-              guideHandle.removeEventListener('pointermove', onGuideMove);
-              guideHandle.removeEventListener('pointerup', onGuideUp);
-              guideHandle.removeEventListener('pointercancel', onGuideUp);
+              guideSvg.removeEventListener('pointermove', onGuideMove);
+              guideSvg.removeEventListener('pointerup', onGuideUp);
+              guideSvg.removeEventListener('pointercancel', onGuideUp);
               if (moved) renderWorkspace();
             };
-            guideHandle.addEventListener('pointermove', onGuideMove);
-            guideHandle.addEventListener('pointerup', onGuideUp);
-            guideHandle.addEventListener('pointercancel', onGuideUp);
+            guideSvg.addEventListener('pointermove', onGuideMove);
+            guideSvg.addEventListener('pointerup', onGuideUp);
+            guideSvg.addEventListener('pointercancel', onGuideUp);
           });
           clip.appendChild(guideSvg);
         }
@@ -2243,7 +2266,12 @@
     };
     pushHistory();
     state.photos.push(newPhoto);
-    pg.slots[idx] = { photoId: newPhoto.id, edit: { ...DEFAULT_EDIT, ...(sd.edit || {}) } };
+    // Sửa (vòng 2): ảnh trắng nền là ảnh MỚI đã cắt về đúng chủ thể nên không kế
+    // thừa vị trí/phóng to của ảnh cũ — nếu ảnh cũ đang bị kéo lệch khỏi ô thì
+    // ảnh trắng nền cũng bị đẩy ra ngoài ô, trông như ô trống (đo bằng Chrome
+    // thật: kéo ảnh ra translate(-100%) rồi làm trắng nền thì ảnh mới vẫn -100%).
+    // Giữ lại các chỉnh sửa khác (xoay, lật, màu, chữ, khung căn mặt).
+    pg.slots[idx] = { photoId: newPhoto.id, edit: { ...DEFAULT_EDIT, ...(sd.edit || {}), offsetX: 0, offsetY: 0, zoom: 1 } };
     const pct = Math.round((changed / (w * h)) * 100);
     showToast(`Đã làm trắng nền (đổi ${pct}% điểm ảnh, ngưỡng ${thresh})${croppedCanvas ? ' — đã cắt về đúng chủ thể để ảnh không bị nhỏ lọt thỏm' : ''} — ảnh gốc trong khay vẫn giữ nguyên`);
     renderAll();
@@ -2541,8 +2569,15 @@
       renderWorkspace();
     };
     const stage = document.getElementById('workspaceStage');
+    // Sửa (vòng 2): chỉ bỏ chọn khi bấm THẬT trên nền trống. Một cú kéo bắt đầu
+    // trong ô (vd kéo khung căn mặt / kéo ảnh) rồi thả ra ngoài tờ giấy sẽ sinh
+    // sự kiện click mà target là stage, trước đây làm mất lựa chọn vô cớ (panel
+    // còn hiện tên ảnh cũ do renderEditor giữ lại giá trị). Ghi nhớ target lúc
+    // nhấn xuống để phân biệt bấm nền trống với kéo-thả.
+    let stagePointerDownTarget = null;
+    stage.addEventListener('pointerdown', (e) => { stagePointerDownTarget = e.target; });
     stage.onclick = (e) => {
-      if (e.target.id === 'workspaceStage') {
+      if (e.target.id === 'workspaceStage' && stagePointerDownTarget === stage) {
         state.selectedSlotIndex = null;
         state.swapSourceSlotIndex = null;
         renderWorkspace();
@@ -2866,8 +2901,8 @@
       editActive({ faceGuide: { dx: 0, dy: 0, scale: 1 } });
       showToast('Đã căn khung mặt về giữa ô');
     };
-    // Sửa lỗi khung kéo ra ngoài ô: phóng to khung cũng có thể đẩy oval vượt
-    // mép nên sau khi đổi scale phải giới hạn lại dx/dy theo oval mới.
+    // Sửa lỗi khung kéo ra ngoài ô: phóng to khung cũng có thể đẩy hình khung
+    // vượt mép nên sau khi đổi scale phải giới hạn lại dx/dy theo hình mới.
     const clampFaceGuideForSelected = (fg) => {
       const layout = computeLayout(state.config);
       const slot = layout.slots[state.selectedSlotIndex];
@@ -2884,8 +2919,16 @@
     document.getElementById('btnFaceBigger').onclick = () => {
       const sd = state.pages[state.activePageIndex].slots[state.selectedSlotIndex];
       const cur = sd?.edit?.faceGuide || { dx: 0, dy: 0, scale: 1 };
+      // Sửa (vòng 2): scale tối đa bị giới hạn bởi hình học (cung vai phải vừa
+      // ô) nên tới ngưỡng thì khung không lớn thêm được — báo rõ thay vì im
+      // lặng, và không đẩy mục rỗng vào lịch sử Hoàn tác.
+      const next = clampFaceGuideForSelected({ ...cur, scale: Math.min(1.5, Number((cur.scale + 0.15).toFixed(2))) });
+      if (next.scale <= (cur.scale || 1) + 1e-9) {
+        showToast('Khung căn mặt đã lớn tối đa vừa ô');
+        return;
+      }
       pushHistory();
-      editActive({ faceGuide: clampFaceGuideForSelected({ ...cur, scale: Math.min(1.5, Number((cur.scale + 0.15).toFixed(2))) }) });
+      editActive({ faceGuide: next });
     };
 
     // Sửa I4b: làm trắng nền (cơ bản, không AI) + hiển thị ngưỡng đã chọn.

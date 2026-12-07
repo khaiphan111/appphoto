@@ -1091,8 +1091,16 @@ body {
   z-index: 3;
 }
 
-/* Sửa B: chỉ núm kéo của khung căn mặt mới nhận chuột (phần còn lại của khung
-   để xuyên click xuống ảnh để chọn ô). */
+/* Sửa (vòng 2): cả hình khung đều kéo được — các hình "mồi" vô hình
+   (.face-guide-hit, nét dày trong suốt) bắt chuột theo nét vẽ để kéo khung;
+   núm kéo bắt cả hình tròn; phần còn lại của SVG vẫn xuyên click xuống ảnh
+   để chọn ô. Nét khung thật chỉ dày ~1px nên không thể bắt chuột trực tiếp
+   (bấm trượt 1px là thành kéo-ảnh, đẩy ảnh ra khỏi ô). */
+.face-guide-overlay .face-guide-hit {
+  pointer-events: stroke;
+  cursor: move;
+}
+
 .face-guide-overlay .face-guide-handle {
   pointer-events: auto;
   cursor: move;
