@@ -8,6 +8,10 @@
   const STORAGE_SKIP_PRINT_KEY = 'epson_photo_layout_skip_print_v1';
   const MAX_HISTORY = 40;
 
+  // Lề mặc định theo từng khổ giấy (mm). Khi đổi khổ giấy mà người dùng
+  // chưa chỉnh lề tay thì lề tự về đúng giá trị này (sửa lỗi H).
+  const DEFAULT_MARGIN_BY_PAPER = { A4: 5, A3: 8, A5: 6, '4R': 5, '5R': 6, LETTER: 5 };
+
   const PAPER_SIZES = [
     { id: 'A4', name: 'A4 (210 × 297 mm)', widthMm: 210, heightMm: 297 },
     { id: 'A3', name: 'A3 (297 × 420 mm)', widthMm: 297, heightMm: 420 },
@@ -18,16 +22,16 @@
   ];
 
   const PHOTO_PRESETS = [
-    { id: 'p-photocard', name: '💜 Photocard Kpop / Idol (55×85 mm)', desc: 'Xếp được 9 tấm/A4 — bo góc 3 mm chuẩn card album', slotWidthMm: 55, slotHeightMm: 85, paperId: 'A4', orientation: 'portrait', marginMm: 5, gapMm: 3, autoRotate: true, cutMarks: 'corners', frameStyle: 'none', frameColor: '#ffffff', cornerRadiusMm: 3, showFaceGuide: false },
+    { id: 'p-photocard', name: '💜 Photocard Kpop / Idol (55×85 mm)', desc: 'Bo góc 3 mm chuẩn card album', slotWidthMm: 55, slotHeightMm: 85, paperId: 'A4', orientation: 'portrait', marginMm: 5, gapMm: 3, autoRotate: true, cutMarks: 'corners', frameStyle: 'none', frameColor: '#ffffff', cornerRadiusMm: 3, showFaceGuide: false },
     { id: 'p-instax-mini', name: '🌸 Instax Mini (54×86 mm)', desc: 'Viền Polaroid hồng/trắng siêu xinh', slotWidthMm: 54, slotHeightMm: 86, paperId: 'A4', orientation: 'portrait', marginMm: 5, gapMm: 3, autoRotate: true, cutMarks: 'corners', frameStyle: 'polaroid', frameColor: '#ffffff', showFaceGuide: false },
     { id: 'p-instax-sq', name: '✨ Instax Vuông (62×62 mm)', desc: 'Khung vuông Polaroid lưu kỷ niệm', slotWidthMm: 62, slotHeightMm: 62, paperId: 'A4', orientation: 'portrait', marginMm: 5, gapMm: 3, autoRotate: true, cutMarks: 'corners', frameStyle: 'polaroid', frameColor: '#fff6e9', showFaceGuide: false },
     { id: 'p-60x90', name: 'Ảnh 60×90 mm (Ảnh ví)', desc: 'Khung 6×9 cm phổ biến', slotWidthMm: 60, slotHeightMm: 90, paperId: 'A4', orientation: 'portrait', marginMm: 5, gapMm: 3, autoRotate: true, cutMarks: 'corners', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false },
-    { id: 'p-70x100', name: 'Ảnh 70×100 mm (8 ảnh/A4)', desc: 'Khung 7×10 cm tối ưu xếp đủ 8 ảnh/tờ A4', slotWidthMm: 70, slotHeightMm: 100, paperId: 'A4', orientation: 'portrait', marginMm: 3, gapMm: 2, autoRotate: true, cutMarks: 'corners', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false },
+    { id: 'p-70x100', name: 'Ảnh 70×100 mm', desc: 'Khung 7×10 cm tối ưu xếp nhiều ảnh/tờ', slotWidthMm: 70, slotHeightMm: 100, paperId: 'A4', orientation: 'portrait', marginMm: 3, gapMm: 2, autoRotate: true, cutMarks: 'corners', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false },
     { id: 'p-3x4', name: 'Ảnh thẻ 3×4 cm', desc: '30×40 mm chuẩn hồ sơ + khung căn mặt', slotWidthMm: 30, slotHeightMm: 40, paperId: 'A4', orientation: 'portrait', marginMm: 6, gapMm: 3, autoRotate: false, cutMarks: 'dashed', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: true },
     { id: 'p-4x6', name: 'Ảnh thẻ 4×6 cm', desc: '40×60 mm chuẩn hộ chiếu + khung căn mặt', slotWidthMm: 40, slotHeightMm: 60, paperId: 'A4', orientation: 'portrait', marginMm: 6, gapMm: 3, autoRotate: false, cutMarks: 'dashed', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: true },
     { id: 'p-2x3', name: 'Ảnh thẻ 2×3 cm', desc: '20×30 mm nhỏ gọn + khung căn mặt', slotWidthMm: 20, slotHeightMm: 30, paperId: 'A4', orientation: 'portrait', marginMm: 6, gapMm: 2.5, autoRotate: false, cutMarks: 'dashed', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: true },
     { id: 'p-9x13', name: 'Ảnh 9×13 cm (3R)', desc: '90×130 mm lưu album', slotWidthMm: 90, slotHeightMm: 130, paperId: 'A4', orientation: 'portrait', marginMm: 6, gapMm: 4, autoRotate: true, cutMarks: 'corners', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false },
-    { id: 'p-10x15', name: 'Ảnh 10×15 cm (4R)', desc: '100×150 mm — 2 ảnh/A4', slotWidthMm: 100, slotHeightMm: 150, paperId: 'A4', orientation: 'landscape', marginMm: 5, gapMm: 4, autoRotate: true, cutMarks: 'corners', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false },
+    { id: 'p-10x15', name: 'Ảnh 10×15 cm (4R)', desc: '100×150 mm khung ngang', slotWidthMm: 100, slotHeightMm: 150, paperId: 'A4', orientation: 'landscape', marginMm: 5, gapMm: 4, autoRotate: true, cutMarks: 'corners', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false },
     { id: 'p-13x18', name: 'Ảnh 13×18 cm (5R)', desc: '130×180 mm khung để bàn', slotWidthMm: 130, slotHeightMm: 180, paperId: 'A4', orientation: 'portrait', marginMm: 8, gapMm: 4, autoRotate: true, cutMarks: 'corners', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false }
   ];
 
@@ -58,7 +62,8 @@
     saturation: 100,
     sepia: 0,
     filterPreset: 'none',
-    caption: ''
+    caption: '',
+    faceGuide: { dx: 0, dy: 0, scale: 1 } // vị trí khung căn mặt (sửa I4a)
   };
 
   const savedTheme = localStorage.getItem(STORAGE_THEME_KEY);
@@ -96,7 +101,8 @@
     autoOrientPhoto: true,
     autoBrightOnDrop: true,
     historyPast: [],
-    historyFuture: []
+    historyFuture: [],
+    marginManual: false // true khi người dùng tự gõ lề giấy (sửa lỗi H)
   };
 
   const BATCH_STYLE_LABELS = {
@@ -282,6 +288,60 @@
     usedW /= zoom;
     usedH /= zoom;
     return Math.round(Math.min(usedW / (imgBoxWmm / MM_PER_INCH), usedH / (imgBoxHmm / MM_PER_INCH)));
+  }
+
+  // ===== Helpers: số ảnh trên trang, số tấm theo preset, ảnh mờ (sửa B, D, I3) =====
+  function countPhotosOnPage(pg) {
+    if (!pg || !pg.slots) return 0;
+    return Object.values(pg.slots).filter((s) => s && s.photoId).length;
+  }
+
+  function countPhotosAllPages() {
+    return state.pages.reduce((n, pg) => n + countPhotosOnPage(pg), 0);
+  }
+
+  // Tính số tấm xếp được của một preset bằng ĐÚNG hàm computeLayout mà app
+  // dùng để vẽ lưới — nhãn hiển thị luôn khớp số khung thật (sửa lỗi B).
+  function countForPreset(p) {
+    const cfg = {
+      ...state.config,
+      paperId: p.paperId,
+      orientation: p.orientation,
+      slotWidthMm: p.slotWidthMm,
+      slotHeightMm: p.slotHeightMm,
+      marginMm: p.marginMm,
+      gapMm: p.gapMm,
+      autoRotate: p.autoRotate,
+      borderless: false
+    };
+    return computeLayout(cfg).count;
+  }
+
+  // Liệt kê các ảnh có DPI hiệu dụng dưới DPI in đã chọn (sửa I3).
+  function collectLowDpiPhotos() {
+    const targetDpi = Number(state.config.dpi) || 300;
+    const layout = computeLayout(state.config);
+    const items = [];
+    state.pages.forEach((pg, pIdx) => {
+      Object.entries(pg.slots || {}).forEach(([k, sd]) => {
+        if (!sd || !sd.photoId) return;
+        const photo = getPhotoById(sd.photoId);
+        const slot = layout.slots[Number(k)];
+        if (!photo || !slot) return;
+        const insets = getFrameInsetsMm(state.config, slot.widthMm, slot.heightMm);
+        const eff = computeEffectiveDpi(
+          photo.width,
+          photo.height,
+          slot.widthMm - insets.left - insets.right,
+          slot.heightMm - insets.top - insets.bottom,
+          { ...DEFAULT_EDIT, ...(sd.edit || {}) }
+        );
+        if (eff !== null && eff < targetDpi) {
+          items.push({ page: pIdx + 1, name: photo.name, dpi: eff, severe: eff < 150 });
+        }
+      });
+    });
+    return { targetDpi, items };
   }
 
   // ===== High-DPI Canvas Renderer, Pure-JS PDF, JPG/PNG & Direct Print =====
@@ -535,13 +595,18 @@
   }
 
   function setBusy(busy) {
-    ['btnPrint', 'btnExportPdf', 'btnExportPng', 'btnExportJpg'].forEach((id) => {
+    ['btnPrint', 'btnExportPdf', 'btnExportPng', 'btnExportJpg', 'btnSaveProject', 'btnOpenProject'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.disabled = busy;
     });
   }
 
   async function handleExportPdf() {
+    // Sửa D: chặn xuất file trắng khi chưa có ảnh nào trên mọi trang.
+    if (!countPhotosAllPages()) {
+      showToast('Chưa có ảnh trên trang nào — hãy thêm ảnh trước khi xuất PDF.');
+      return;
+    }
     setBusy(true);
     try {
       const layout = computeLayout(state.config);
@@ -565,6 +630,11 @@
   }
 
   async function handleExportImage(format) {
+    // Sửa D: chặn xuất file trắng khi trang hiện tại chưa có ảnh nào.
+    if (!countPhotosOnPage(state.pages[state.activePageIndex])) {
+      showToast('Trang hiện tại chưa có ảnh — hãy thêm ảnh trước khi xuất.');
+      return;
+    }
     setBusy(true);
     try {
       const pg = state.pages[state.activePageIndex];
@@ -580,8 +650,181 @@
     }
   }
 
-  async function handlePrint() {
+  // Sửa I5: xuất JPG tất cả các trang có ảnh (tải lần lượt, tên file có số trang).
+  async function handleExportJpgAll() {
+    const pagesWithPhotos = state.pages
+      .map((pg, i) => ({ pg, i }))
+      .filter(({ pg }) => countPhotosOnPage(pg) > 0);
+    if (!pagesWithPhotos.length) {
+      showToast('Chưa có ảnh trên trang nào — hãy thêm ảnh trước khi xuất JPG.');
+      return;
+    }
     setBusy(true);
+    try {
+      for (const { pg, i } of pagesWithPhotos) {
+        const { canvas } = await renderPageToCanvas(pg, state.config);
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/jpeg', 0.95);
+        a.download = `PhotoLayout_Trang${i + 1}_${state.config.paperId}_${state.config.slotWidthMm}x${state.config.slotHeightMm}mm_${state.config.dpi}dpi.jpg`;
+        a.click();
+        // Tải lần lượt, nghỉ ngắn giữa các file để trình duyệt không chặn.
+        await new Promise((r) => setTimeout(r, 400));
+      }
+      showToast(`Đã xuất JPG đủ ${pagesWithPhotos.length} trang có ảnh (${state.config.dpi} DPI)`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // ===== Lưu / Mở dự án (file .json) — sửa I1 =====
+  // Chuyển ảnh trong khay thành data URL để nhúng vào file dự án.
+  function photoToDataUrl(photo, maxDim = 2400) {
+    return new Promise((resolve) => {
+      const draw = (source) => {
+        const scale = Math.min(
+          1,
+          maxDim / Math.max(source.naturalWidth || source.width, source.naturalHeight || source.height)
+        );
+        const w = Math.max(1, Math.round((source.naturalWidth || source.width) * scale));
+        const h = Math.max(1, Math.round((source.naturalHeight || source.height) * scale));
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        c.getContext('2d').drawImage(source, 0, 0, w, h);
+        resolve(c.toDataURL('image/jpeg', 0.92));
+      };
+      const raw = photo._rawImg;
+      if (raw && raw.complete && raw.naturalWidth) draw(raw);
+      else loadImageObj(photo.url).then(draw).catch(() => resolve(photo.url));
+    });
+  }
+
+  async function handleSaveProject() {
+    if (!state.photos.length && !countPhotosAllPages()) {
+      showToast('Chưa có ảnh hay bố cục nào để lưu thành dự án.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const photos = [];
+      for (const p of state.photos) {
+        photos.push({
+          id: p.id,
+          name: p.name,
+          width: p.width,
+          height: p.height,
+          dataUrl: await photoToDataUrl(p)
+        });
+      }
+      const project = {
+        app: 'photo-studio-project',
+        version: 1,
+        savedAt: new Date().toISOString(),
+        config: state.config,
+        activePageIndex: state.activePageIndex,
+        pages: state.pages,
+        photos
+      };
+      const json = JSON.stringify(project);
+      const sizeMB = (json.length / 1048576).toFixed(1);
+      if (json.length > 20 * 1048576) {
+        const ok = window.confirm(
+          `File dự án khoảng ${sizeMB} MB (ảnh nhiều/nặng). Trình duyệt mở lại file lớn sẽ chậm. Vẫn lưu?`
+        );
+        if (!ok) return;
+      }
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `PhotoStudio_DuAn_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast(`Đã lưu dự án (${photos.length} ảnh, ~${sizeMB} MB) — mở lại bằng nút "Mở"`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleOpenProjectFile(file) {
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || data.app !== 'photo-studio-project' || !Array.isArray(data.photos) || !Array.isArray(data.pages)) {
+        alert('File này không phải file dự án Photo Studio.');
+        return;
+      }
+      const newPhotos = [];
+      for (const p of data.photos) {
+        if (!p.dataUrl) continue;
+        try {
+          const img = await loadImageObj(p.dataUrl);
+          newPhotos.push({
+            id: p.id || uid('photo'),
+            name: p.name || 'anh.jpg',
+            url: p.dataUrl,
+            width: img.naturalWidth,
+            height: img.naturalHeight,
+            stats: analyzePhotoStats(img),
+            _rawImg: img,
+            enhancedCache: {}
+          });
+        } catch {}
+      }
+      const validIds = new Set(newPhotos.map((p) => p.id));
+      const pages = data.pages
+        .map((pg) => {
+          const slots = {};
+          Object.entries(pg.slots || {}).forEach(([k, sd]) => {
+            if (sd && validIds.has(sd.photoId)) {
+              slots[k] = { photoId: sd.photoId, edit: { ...DEFAULT_EDIT, ...(sd.edit || {}) } };
+            }
+          });
+          return { id: uid('page'), slots };
+        })
+        .filter((pg) => Object.keys(pg.slots).length > 0);
+      if (!pages.length) pages.push({ id: uid('page'), slots: {} });
+      pushHistory();
+      state.photos.forEach((p) => {
+        if (p.url && p.url.startsWith('blob:')) URL.revokeObjectURL(p.url);
+      });
+      state.photos = newPhotos;
+      state.pages = pages;
+      if (data.config) state.config = { ...state.config, ...data.config };
+      state.activePageIndex = Math.min(data.activePageIndex || 0, pages.length - 1);
+      state.selectedSlotIndex = null;
+      state.swapSourceSlotIndex = null;
+      state.marginManual = false;
+      renderAll();
+      showToast(`Đã mở dự án: ${newPhotos.length} ảnh, ${pages.length} trang`);
+    } catch {
+      alert('Không đọc được file dự án (file hỏng hoặc sai định dạng).');
+    }
+  }
+
+  async function handlePrint() {
+    // Sửa D: chặn in khi chưa có ảnh nào trên mọi trang.
+    if (!countPhotosAllPages()) {
+      showToast('Chưa có ảnh trên trang nào — hãy thêm ảnh trước khi in.');
+      return;
+    }
+    setBusy(true);
+    // Sửa A: lưu vị trí cuộn để khôi phục sau khi in xong.
+    // Nguyên nhân gây lệch trang cũ: iframe in đặt position:fixed ở right:0
+    // bottom:0 + gọi iframe.contentWindow.focus() — khi trang đang tràn ngang
+    // (xem lỗi C), trình duyệt cuộn ngang để đưa iframe vào tầm nhìn làm toàn
+    // bộ trang lệch trái ~60–70px, và không có code nào trả lại vị trí cuộn.
+    const savedX = window.scrollX;
+    const savedY = window.scrollY;
+    let iframe = null;
+    let finished = false;
+    const finishPrint = () => {
+      if (finished) return;
+      finished = true;
+      window.removeEventListener('afterprint', finishPrint);
+      if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      iframe = null;
+      window.scrollTo(savedX, savedY);
+    };
     try {
       const layout = computeLayout(state.config);
       const urls = [];
@@ -589,8 +832,12 @@
         const { canvas } = await renderPageToCanvas(pg, state.config);
         urls.push(canvas.toDataURL('image/jpeg', 0.98));
       }
-      const iframe = document.createElement('iframe');
-      iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+      iframe = document.createElement('iframe');
+      iframe.setAttribute('aria-hidden', 'true');
+      // Đặt iframe ngoài màn hình (absolute, left:-9999px) thay vì fixed ở
+      // góc phải — không bao giờ thành mục tiêu cuộn của trình duyệt, và
+      // KHÔNG gọi focus() lên nó nữa.
+      iframe.style.cssText = 'position:absolute;left:-9999px;top:0;width:0;height:0;border:0;';
       document.body.appendChild(iframe);
       const doc = iframe.contentWindow.document;
       doc.open();
@@ -611,9 +858,18 @@
           img.complete ? Promise.resolve() : new Promise((r) => { img.onload = r; img.onerror = r; })
         )
       );
-      iframe.contentWindow.focus();
-      iframe.contentWindow.print();
-      setTimeout(() => iframe.remove(), 60000);
+      // Dọn dẹp ngay khi hộp thoại in đóng (kể cả khi người dùng bấm Hủy) —
+      // afterprint bắn ở cả 2 cửa sổ; fallback timeout phòng trường hợp
+      // trình duyệt không bắn sự kiện (bản in đã được chụp snapshot khi hộp
+      // thoại mở nên gỡ iframe sau 10 giây vẫn an toàn).
+      const iwin = iframe.contentWindow;
+      iwin.addEventListener('afterprint', finishPrint);
+      window.addEventListener('afterprint', finishPrint);
+      setTimeout(finishPrint, 10000);
+      iwin.print();
+    } catch {
+      finishPrint();
+      showToast('Không mở được hộp thoại in — thử tải PDF rồi in từ file.');
     } finally {
       setBusy(false);
     }
@@ -958,6 +1214,60 @@
     return loaded;
   }
 
+  // Sửa F: nút "Thêm ảnh mẫu" trước đây KHÔNG hề có trong code (bản live
+  // cũng không có) nên lúc hiện lúc mất theo lời báo cáo thực ra là không
+  // tồn tại. Giờ thêm hẳn tính năng này: tạo 6 ảnh mẫu bằng canvas ngay
+  // trên máy (không tải từ mạng), bấm là có ảnh để thử dàn trang/in ngay.
+  async function addSamplePhotos() {
+    const samples = [
+      { label: 'Ảnh mẫu 1', bg1: '#f9a8d4', bg2: '#fda4af', emoji: '🌸' },
+      { label: 'Ảnh mẫu 2', bg1: '#a5b4fc', bg2: '#c4b5fd', emoji: '💜' },
+      { label: 'Ảnh mẫu 3', bg1: '#86efac', bg2: '#bef264', emoji: '🌿' },
+      { label: 'Ảnh mẫu 4', bg1: '#fcd34d', bg2: '#fdba74', emoji: '☀️' },
+      { label: 'Ảnh mẫu 5', bg1: '#7dd3fc', bg2: '#a5f3fc', emoji: '🌊' },
+      { label: 'Ảnh mẫu 6', bg1: '#fca5a5', bg2: '#f9a8d4', emoji: '🎀' }
+    ];
+    const loaded = [];
+    for (const s of samples) {
+      const c = document.createElement('canvas');
+      c.width = 900;
+      c.height = 1200;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 900, 1200);
+      g.addColorStop(0, s.bg1);
+      g.addColorStop(1, s.bg2);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 900, 1200);
+      ctx.fillStyle = 'rgba(255,255,255,0.30)';
+      ctx.beginPath(); ctx.arc(180, 260, 130, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(760, 940, 170, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(700, 180, 70, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.font = '120px sans-serif';
+      ctx.fillText(s.emoji, 450, 580);
+      ctx.font = '600 54px Quicksand, sans-serif';
+      ctx.fillText(s.label, 450, 700);
+      const url = c.toDataURL('image/jpeg', 0.92);
+      const img = await loadImageObj(url);
+      loaded.push({
+        id: uid('photo'),
+        name: `${s.label}.jpg`,
+        url,
+        width: img.naturalWidth,
+        height: img.naturalHeight,
+        stats: analyzePhotoStats(img),
+        _rawImg: img,
+        enhancedCache: {}
+      });
+    }
+    state.photos.push(...loaded);
+    pushHistory();
+    autoPlacePhotosIntoEmptySlots(loaded);
+    showToast(`Đã thêm ${loaded.length} ảnh mẫu để thử nhanh`);
+    renderAll();
+  }
+
   function openSlotPicker(slotIndex) {
     state.pickerTargetSlotIndex = slotIndex;
     if (state.photos.length === 0) {
@@ -1045,6 +1355,22 @@
     document.querySelectorAll('#autoStyleGroup .style-pill').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.style === state.batchStyle);
     });
+
+    // Sửa H: ghi chú rõ lề đang là tự động theo khổ giấy hay chỉnh tay.
+    const marginHint = document.getElementById('marginHint');
+    const btnResetMargin = document.getElementById('btnResetMargin');
+    if (marginHint && btnResetMargin) {
+      if (cfg.borderless) {
+        marginHint.textContent = 'Đang in tràn lề (lề = 0 mm) — tắt "In tràn lề" để chỉnh lề.';
+        btnResetMargin.style.display = 'none';
+      } else if (state.marginManual) {
+        marginHint.textContent = `Lề đang chỉnh tay (${cfg.marginMm} mm) — không tự đổi theo khổ giấy.`;
+        btnResetMargin.style.display = 'inline-flex';
+      } else {
+        marginHint.textContent = `Lề tự động theo khổ ${cfg.paperId} (${cfg.marginMm} mm).`;
+        btnResetMargin.style.display = 'none';
+      }
+    }
   }
 
   function renderPresets() {
@@ -1057,9 +1383,15 @@
         state.config.paperId === p.paperId;
       const btn = document.createElement('button');
       btn.className = `preset-card ${active ? 'active' : ''}`;
-      btn.innerHTML = `<div class="preset-name">${p.name}</div><div class="preset-desc">${p.desc}</div>`;
+      // Sửa B: số tấm hiển thị được TÍNH từ đúng hàm xếp lưới (countForPreset),
+      // không hard-code trong desc nữa — đổi công thức xếp thì nhãn tự đổi theo.
+      const presetCount = countForPreset(p);
+      btn.innerHTML = `<div class="preset-name">${p.name}</div><div class="preset-desc">${p.desc}</div><div class="preset-count">Xếp được ${presetCount} tấm/A4</div>`;
       btn.onclick = () => {
         pushHistory();
+        // Sửa H: preset là lựa chọn bố cục, không phải chỉnh lề tay — lề
+        // quay lại chế độ tự động theo khổ giấy.
+        state.marginManual = false;
         Object.assign(state.config, {
           paperId: p.paperId,
           orientation: p.orientation,
@@ -1099,6 +1431,8 @@
         <div class="preset-desc">${tpl.config.paperId} • ${tpl.config.slotWidthMm}×${tpl.config.slotHeightMm} mm • Lề ${tpl.config.borderless ? 0 : tpl.config.marginMm} mm</div>`;
       main.onclick = () => {
         pushHistory();
+        // Sửa H: áp mẫu là lựa chọn bố cục — lề quay lại chế độ tự động.
+        state.marginManual = false;
         state.config = { ...state.config, ...tpl.config };
         showToast(`Đã áp dụng mẫu "${tpl.name}"`);
         renderAll();
@@ -1163,12 +1497,20 @@
     container.appendChild(addBtn);
   }
 
-  function createFaceGuideSvg() {
+  // Sửa I4a: khung căn mặt giờ nhận vị trí/kích thước từ edit.faceGuide
+  // (kéo di chuyển được, có nút "Căn giữa mặt" và chỉnh cỡ khung).
+  // Đây chỉ là khung hướng dẫn hiển thị trên màn hình, KHÔNG in ra giấy.
+  function createFaceGuideSvg(faceGuide) {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 100 133');
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
     svg.classList.add('face-guide-overlay');
+    const fg = faceGuide || { dx: 0, dy: 0, scale: 1 };
+    svg.style.transform = `translate(${(fg.dx || 0) * 100}%, ${(fg.dy || 0) * 100}%) scale(${fg.scale || 1})`;
+    svg.style.transformOrigin = 'center center';
+    svg.style.pointerEvents = 'auto';
+    svg.style.cursor = 'move';
     svg.innerHTML = `
       <ellipse cx="50" cy="48" rx="22" ry="28" fill="none" stroke="rgba(59,130,246,0.65)" stroke-width="1.2" stroke-dasharray="3 2"/>
       <path d="M14 133 C16 98, 32 88, 50 88 C68 88, 84 98, 86 133" fill="none" stroke="rgba(59,130,246,0.55)" stroke-width="1.2" stroke-dasharray="3 2"/>
@@ -1210,6 +1552,8 @@
 
     if (layout.slots.length === 0) {
       sheet.innerHTML = `<div class="paper-empty-warning">Kích thước khung ảnh lớn hơn khổ giấy hiện tại. Hãy giảm kích thước khung hoặc lề giấy.</div>`;
+      const dpiBannerEmpty = document.getElementById('dpiBanner');
+      if (dpiBannerEmpty) dpiBannerEmpty.style.display = 'none';
       return;
     }
 
@@ -1273,17 +1617,65 @@
         clip.appendChild(img);
 
         if (state.config.showFaceGuide) {
-          clip.appendChild(createFaceGuideSvg());
+          // Sửa I4a: kéo trực tiếp khung xanh để di chuyển khung căn mặt.
+          const guideSvg = createFaceGuideSvg(edit.faceGuide);
+          guideSvg.addEventListener('pointerdown', (ge) => {
+            ge.stopPropagation();
+            ge.preventDefault();
+            const startX = ge.clientX;
+            const startY = ge.clientY;
+            const orig = { ...(edit.faceGuide || { dx: 0, dy: 0, scale: 1 }) };
+            let moved = false;
+            try {
+              guideSvg.setPointerCapture(ge.pointerId);
+            } catch {}
+            const onGuideMove = (me) => {
+              const dx = (me.clientX - startX) / wPx;
+              const dy = (me.clientY - startY) / hPx;
+              if (!moved && (Math.abs(me.clientX - startX) > 3 || Math.abs(me.clientY - startY) > 3)) {
+                moved = true;
+                pushHistory();
+              }
+              if (moved) {
+                const fg = {
+                  ...orig,
+                  dx: Math.max(-0.3, Math.min(0.3, orig.dx + dx)),
+                  dy: Math.max(-0.3, Math.min(0.3, orig.dy + dy))
+                };
+                const sdNow = activePage.slots[slot.index];
+                if (sdNow) {
+                  sdNow.edit = { ...DEFAULT_EDIT, ...(sdNow.edit || {}), faceGuide: fg };
+                }
+                guideSvg.style.transform = `translate(${fg.dx * 100}%, ${fg.dy * 100}%) scale(${fg.scale})`;
+              }
+            };
+            const onGuideUp = () => {
+              guideSvg.removeEventListener('pointermove', onGuideMove);
+              guideSvg.removeEventListener('pointerup', onGuideUp);
+              guideSvg.removeEventListener('pointercancel', onGuideUp);
+              if (moved) renderWorkspace();
+            };
+            guideSvg.addEventListener('pointermove', onGuideMove);
+            guideSvg.addEventListener('pointerup', onGuideUp);
+            guideSvg.addEventListener('pointercancel', onGuideUp);
+          });
+          clip.appendChild(guideSvg);
         }
 
         const imgBoxWmm = slot.widthMm - insets.left - insets.right;
         const imgBoxHmm = slot.heightMm - insets.top - insets.bottom;
+        // Sửa I3: ngưỡng cảnh báo theo ĐÚNG DPI người dùng đã chọn (150/300/600),
+        // không hard-code 180 nữa; dưới 150 DPI thì cảnh báo mạnh (màu đỏ).
+        const targetDpi = Number(state.config.dpi) || 300;
         const effDpi = computeEffectiveDpi(photo.width, photo.height, imgBoxWmm, imgBoxHmm, edit);
-        if (effDpi !== null && effDpi < 180) {
+        if (effDpi !== null && effDpi < targetDpi) {
+          const severe = effDpi < 150;
           const warn = document.createElement('div');
-          warn.className = 'dpi-warning';
+          warn.className = `dpi-warning${severe ? ' severe' : ''}`;
           warn.textContent = `⚠ ${effDpi} DPI`;
-          warn.title = `Độ phân giải hiệu dụng thấp (~${effDpi} DPI), ảnh có thể hơi mờ khi in.`;
+          warn.title = severe
+            ? `Độ phân giải rất thấp (~${effDpi} DPI, cần ${targetDpi} DPI) — ảnh sẽ mờ rõ khi in. Hãy dùng ảnh gốc nét hơn.`
+            : `Độ phân giải thấp (~${effDpi} DPI, cần ${targetDpi} DPI) — ảnh có thể hơi mờ khi in.`;
           clip.appendChild(warn);
         }
 
@@ -1485,6 +1877,21 @@
 
       sheet.appendChild(el);
     });
+
+    // Sửa I3: dòng nhắc chung về ảnh mờ — liệt kê ảnh dưới DPI đã chọn.
+    const dpiBanner = document.getElementById('dpiBanner');
+    if (dpiBanner) {
+      const { targetDpi, items } = collectLowDpiPhotos();
+      if (items.length) {
+        const shown = items.slice(0, 3).map((it) => `Trang ${it.page} • ${escapeHtml(it.name)} (~${it.dpi} DPI)`);
+        dpiBanner.style.display = 'flex';
+        dpiBanner.innerHTML =
+          `⚠ ${items.length} ảnh dưới ${targetDpi} DPI có thể bị mờ khi in: ${shown.join(' — ')}` +
+          (items.length > 3 ? ` và ${items.length - 3} ảnh khác.` : '. Hãy dùng ảnh gốc nét hơn.');
+      } else {
+        dpiBanner.style.display = 'none';
+      }
+    }
   }
 
   function renderPhotoTray() {
@@ -1568,6 +1975,19 @@
     ctrls.style.display = 'flex';
 
     const edit = { ...DEFAULT_EDIT, ...(sd.edit || {}) };
+
+    // Sửa I4a: chỉ hiện mục khung căn mặt khi đang bật "Hiện khung căn mặt".
+    document.getElementById('faceGuideField').style.display = state.config.showFaceGuide ? 'flex' : 'none';
+    // Sửa I2: cập nhật gợi ý số bản theo số ô trống trên trang hiện tại.
+    const layoutNow = computeLayout(state.config);
+    const emptySlots = Math.max(0, layoutNow.count - countPhotosOnPage(activePage));
+    const inpCopies = document.getElementById('inpCopies');
+    inpCopies.max = Math.max(1, layoutNow.count);
+    document.getElementById('copiesHint').textContent =
+      emptySlots > 0
+        ? `Còn ${emptySlots} ô trống trên trang này — sẽ điền tối đa ${emptySlots} bản.`
+        : 'Trang hiện tại đã đầy — xóa bớt ô hoặc sang trang mới để điền thêm bản.';
+
     document.getElementById('metaFileName').textContent = photo.name;
     document.getElementById('metaFileDim').textContent = `${photo.width}×${photo.height}px`;
     document.getElementById('btnFitFill').classList.toggle('active', edit.fitMode === 'fill');
@@ -1603,6 +2023,80 @@
     sd.edit = { ...DEFAULT_EDIT, ...(sd.edit || {}), ...patch };
     renderWorkspace();
     renderEditor();
+  }
+
+  // Sửa I4b: "Làm trắng nền (cơ bản)" — KHÔNG dùng AI, không có model nào
+  // trong app này. Cách làm: lấy màu trung bình 4 góc ảnh làm màu nền, tô
+  // trắng các điểm ảnh gần màu nền theo ngưỡng người dùng chỉnh. Hiệu quả
+  // nhất với ảnh nền trơn một màu; ảnh nền phức tạp có thể bị lem.
+  // Ảnh gốc trong khay được GIỮ NGUYÊN — kết quả lưu thành ảnh mới trong khay.
+  async function whitenBackgroundForSelectedSlot() {
+    const idx = state.selectedSlotIndex;
+    if (idx === null) return;
+    const pg = state.pages[state.activePageIndex];
+    const sd = pg.slots[idx];
+    if (!sd) return;
+    const photo = getPhotoById(sd.photoId);
+    if (!photo) return;
+    const thresh = Number(document.getElementById('rngBgThresh').value) || 40;
+    const img =
+      photo._rawImg && photo._rawImg.naturalWidth
+        ? photo._rawImg
+        : await loadImageObj(photo.url).catch(() => null);
+    if (!img) {
+      showToast('Không đọc được ảnh này để xử lý nền.');
+      return;
+    }
+    const maxDim = 1400;
+    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const d = imgData.data;
+    const sample = (x0, y0) => {
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let y = y0; y < Math.min(y0 + 8, h); y++) {
+        for (let x = x0; x < Math.min(x0 + 8, w); x++) {
+          const i = (y * w + x) * 4;
+          r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
+        }
+      }
+      return [r / n, g / n, b / n];
+    };
+    const corners = [sample(0, 0), sample(w - 8, 0), sample(0, h - 8), sample(w - 8, h - 8)];
+    const bg = [0, 1, 2].map((ch) => corners.reduce((s, cc) => s + cc[ch], 0) / 4);
+    let changed = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const dist = Math.sqrt((d[i] - bg[0]) ** 2 + (d[i + 1] - bg[1]) ** 2 + (d[i + 2] - bg[2]) ** 2);
+      if (dist < thresh) {
+        d[i] = 255; d[i + 1] = 255; d[i + 2] = 255;
+        changed++;
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+    const url = c.toDataURL('image/jpeg', 0.95);
+    const newImg = await loadImageObj(url);
+    const newPhoto = {
+      id: uid('photo'),
+      name: photo.name.replace(/(\.[^.]+)?$/, ' (trắng nền)$1'),
+      url,
+      width: newImg.naturalWidth,
+      height: newImg.naturalHeight,
+      stats: analyzePhotoStats(newImg),
+      _rawImg: newImg,
+      enhancedCache: {}
+    };
+    pushHistory();
+    state.photos.push(newPhoto);
+    pg.slots[idx] = { photoId: newPhoto.id, edit: { ...DEFAULT_EDIT, ...(sd.edit || {}) } };
+    const pct = Math.round((changed / (w * h)) * 100);
+    showToast(`Đã làm trắng nền (đổi ${pct}% điểm ảnh, ngưỡng ${thresh}) — ảnh gốc trong khay vẫn giữ nguyên`);
+    renderAll();
   }
 
   function renderAll() {
@@ -1641,17 +2135,48 @@
     });
 
     // Layout inputs
-    selPaper.onchange = (e) => { pushHistory(); state.config.paperId = e.target.value; renderAll(); };
+    // Sửa H: đổi khổ giấy thì lề tự về mặc định của khổ mới, TRỪ khi người
+    // dùng đã gõ lề tay (state.marginManual) — lúc đó giữ nguyên lề tay.
+    selPaper.onchange = (e) => {
+      pushHistory();
+      state.config.paperId = e.target.value;
+      if (!state.marginManual) {
+        state.config.marginMm = DEFAULT_MARGIN_BY_PAPER[e.target.value] ?? 5;
+      }
+      renderAll();
+    };
     document.getElementById('btnOrientPortrait').onclick = () => { pushHistory(); state.config.orientation = 'portrait'; renderAll(); };
     document.getElementById('btnOrientLandscape').onclick = () => { pushHistory(); state.config.orientation = 'landscape'; renderAll(); };
     document.getElementById('inpSlotW').oninput = (e) => { state.config.slotWidthMm = Math.max(5, Number(e.target.value) || 0); renderWorkspace(); renderPresets(); };
     document.getElementById('inpSlotH').oninput = (e) => { state.config.slotHeightMm = Math.max(5, Number(e.target.value) || 0); renderWorkspace(); renderPresets(); };
     document.getElementById('chkAutoRotate').onchange = (e) => { pushHistory(); state.config.autoRotate = e.target.checked; renderWorkspace(); };
     document.getElementById('chkBorderless').onchange = (e) => { pushHistory(); state.config.borderless = e.target.checked; syncLeftInputs(); renderWorkspace(); };
-    document.getElementById('inpMargin').oninput = (e) => { state.config.marginMm = Math.max(0, Number(e.target.value) || 0); renderWorkspace(); };
+    document.getElementById('inpMargin').oninput = (e) => {
+      state.config.marginMm = Math.max(0, Number(e.target.value) || 0);
+      // Gõ lề tay = chuyển sang chế độ thủ công, đổi khổ giấy không tự đổi lề nữa.
+      state.marginManual = true;
+      const hint = document.getElementById('marginHint');
+      if (hint) hint.textContent = `Lề đang chỉnh tay (${state.config.marginMm} mm) — không tự đổi theo khổ giấy.`;
+      document.getElementById('btnResetMargin').style.display = 'inline-flex';
+      renderWorkspace();
+    };
+    // Sửa H: nút về lề mặc định của khổ giấy hiện tại.
+    document.getElementById('btnResetMargin').onclick = () => {
+      pushHistory();
+      state.marginManual = false;
+      state.config.marginMm = DEFAULT_MARGIN_BY_PAPER[state.config.paperId] ?? 5;
+      renderAll();
+      showToast(`Đã về lề mặc định của khổ ${state.config.paperId} (${state.config.marginMm} mm)`);
+    };
     document.getElementById('inpGap').oninput = (e) => { state.config.gapMm = Math.max(0, Number(e.target.value) || 0); renderWorkspace(); };
-    document.getElementById('chkFaceGuide').onchange = (e) => { state.config.showFaceGuide = e.target.checked; renderWorkspace(); };
-    document.getElementById('selDpi').onchange = (e) => { state.config.dpi = Number(e.target.value); };
+    document.getElementById('chkFaceGuide').onchange = (e) => {
+      state.config.showFaceGuide = e.target.checked;
+      renderWorkspace();
+      // Cập nhật luôn panel Chỉnh ảnh để mục khung căn mặt hiện/ẩn theo.
+      renderEditor();
+    };
+    // Sửa I3: đổi DPI thì vẽ lại để badge/banner cảnh báo mờ cập nhật theo ngưỡng mới.
+    document.getElementById('selDpi').onchange = (e) => { state.config.dpi = Number(e.target.value); renderWorkspace(); };
 
     document.querySelectorAll('#cutMarksGroup button').forEach((btn) => {
       btn.onclick = () => {
@@ -1693,17 +2218,27 @@
     };
 
     // Mobile Bottom Nav Tab Switcher
+    // Sửa E: tách thành hàm dùng chung để nút "Đóng · Xem tờ giấy" trên mỗi
+    // panel cũng quay về được tờ giấy ngay (trước đây chỉ có tab dưới cùng).
     const studioBody = document.querySelector('.studio-body');
     studioBody.setAttribute('data-mob-tab', 'canvas');
+    function switchMobileTab(tab) {
+      studioBody.setAttribute('data-mob-tab', tab);
+      document.querySelectorAll('#mobileNav .mobile-nav-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.mobTab === tab);
+      });
+      // Mở panel thì cuộn panel về đầu để nút Đóng luôn thấy được.
+      const leftScroll = document.querySelector('#sidebarLeft .sidebar-scroll');
+      const rightScroll = document.querySelector('#sidebarRight .sidebar-scroll');
+      if (leftScroll) leftScroll.scrollTop = 0;
+      if (rightScroll) rightScroll.scrollTop = 0;
+      if (tab === 'canvas') renderWorkspace();
+    }
     document.querySelectorAll('#mobileNav .mobile-nav-btn').forEach((btn) => {
-      btn.onclick = () => {
-        const tab = btn.dataset.mobTab;
-        studioBody.setAttribute('data-mob-tab', tab);
-        document.querySelectorAll('#mobileNav .mobile-nav-btn').forEach((b) => {
-          b.classList.toggle('active', b === btn);
-        });
-        if (tab === 'canvas') renderWorkspace();
-      };
+      btn.onclick = () => switchMobileTab(btn.dataset.mobTab);
+    });
+    document.querySelectorAll('[data-close-panel]').forEach((btn) => {
+      btn.onclick = () => switchMobileTab('canvas');
     });
 
     window.addEventListener('resize', () => {
@@ -1731,6 +2266,9 @@
       } else if (e.key === 'Escape' && state.swapSourceSlotIndex !== null) {
         state.swapSourceSlotIndex = null;
         renderWorkspace();
+      } else if (e.key === 'Escape' && window.innerWidth <= 1024) {
+        // Sửa E: Esc trên điện thoại cũng đóng panel về tờ giấy.
+        switchMobileTab('canvas');
       }
     });
 
@@ -1738,7 +2276,12 @@
     function handleSaveTpl(inputId) {
       const inp = document.getElementById(inputId);
       const name = inp.value.trim();
-      if (!name) return;
+      // Sửa G: trước đây bấm Lưu khi chưa nhập tên thì im lặng, không phản hồi.
+      if (!name) {
+        showToast('Hãy nhập tên template trước khi lưu');
+        inp.focus();
+        return;
+      }
       state.templates.unshift({ id: uid('tpl'), name, config: { ...state.config } });
       saveTemplatesToStorage();
       inp.value = '';
@@ -1819,6 +2362,8 @@
     // Quick Batch Bar: A4 6x9 / 7x10 / Photocard + Auto-Bright All + Global Bright Slider
     function applyQuickA4Mode(slotW, slotH, margin, gap, cornerMm, label) {
       pushHistory();
+      // Sửa H: chế độ nhanh là lựa chọn bố cục — lề quay lại chế độ tự động.
+      state.marginManual = false;
       Object.assign(state.config, {
         paperId: 'A4',
         orientation: 'portrait',
@@ -1897,6 +2442,8 @@
     // Photo Tray upload & Tap-to-fill picker
     const inpUpload = document.getElementById('inpUploadPhotos');
     document.getElementById('btnUploadPhotos').onclick = () => inpUpload.click();
+    // Sửa F: nút ảnh mẫu luôn hiện trong Khay ảnh.
+    document.getElementById('btnSamplePhotos').onclick = addSamplePhotos;
     document.getElementById('btnQuickMultiUpload').onclick = () => inpUpload.click();
     document.getElementById('uploadDropzone').onclick = () => inpUpload.click();
     inpUpload.onchange = (e) => { addFiles(e.target.files); e.target.value = ''; };
@@ -2045,6 +2592,59 @@
       renderWorkspace();
     };
 
+    // Sửa I2: điền N bản của ảnh đang chọn vào các ô trống trên trang.
+    document.getElementById('btnFillCopies').onclick = () => {
+      const idx = state.selectedSlotIndex;
+      if (idx === null) return;
+      const pg = state.pages[state.activePageIndex];
+      const sd = pg.slots[idx];
+      if (!sd) return;
+      const n = Math.max(1, Math.min(99, Number(document.getElementById('inpCopies').value) || 1));
+      const layout = computeLayout(state.config);
+      const targets = [];
+      for (let i = 0; i < layout.count && targets.length < n; i++) {
+        if (!pg.slots[i]) targets.push(i);
+      }
+      if (!targets.length) {
+        showToast('Trang hiện tại đã đầy — xóa bớt ô hoặc sang trang mới.');
+        return;
+      }
+      pushHistory();
+      targets.forEach((i) => {
+        pg.slots[i] = { photoId: sd.photoId, edit: { ...(sd.edit || {}) } };
+      });
+      showToast(
+        `Đã điền ${targets.length} bản của ảnh này lên trang` +
+          (targets.length < n ? ` (chỉ còn ${targets.length} ô trống)` : '')
+      );
+      renderWorkspace();
+    };
+
+    // Sửa I4a: khung căn mặt — căn giữa / thu nhỏ / phóng to khung.
+    document.getElementById('btnFaceCenter').onclick = () => {
+      pushHistory();
+      editActive({ faceGuide: { dx: 0, dy: 0, scale: 1 } });
+      showToast('Đã căn khung mặt về giữa ô');
+    };
+    document.getElementById('btnFaceSmaller').onclick = () => {
+      const sd = state.pages[state.activePageIndex].slots[state.selectedSlotIndex];
+      const cur = sd?.edit?.faceGuide || { dx: 0, dy: 0, scale: 1 };
+      pushHistory();
+      editActive({ faceGuide: { ...cur, scale: Math.max(0.6, Number((cur.scale - 0.15).toFixed(2))) } });
+    };
+    document.getElementById('btnFaceBigger').onclick = () => {
+      const sd = state.pages[state.activePageIndex].slots[state.selectedSlotIndex];
+      const cur = sd?.edit?.faceGuide || { dx: 0, dy: 0, scale: 1 };
+      pushHistory();
+      editActive({ faceGuide: { ...cur, scale: Math.min(1.5, Number((cur.scale + 0.15).toFixed(2))) } });
+    };
+
+    // Sửa I4b: làm trắng nền (cơ bản, không AI) + hiển thị ngưỡng đã chọn.
+    document.getElementById('rngBgThresh').oninput = (e) => {
+      document.getElementById('valBgThresh').textContent = e.target.value;
+    };
+    document.getElementById('btnWhitenBg').onclick = whitenBackgroundForSelectedSlot;
+
     // Header theme switcher (4 aesthetic themes)
     document.querySelectorAll('.theme-dot').forEach((dot) => {
       dot.onclick = () => {
@@ -2064,6 +2664,11 @@
 
     // Print choice modal
     document.getElementById('btnPrint').onclick = () => {
+      // Sửa D: chặn ngay từ nút In khi chưa có ảnh nào.
+      if (!countPhotosAllPages()) {
+        showToast('Chưa có ảnh trên trang nào — hãy thêm ảnh trước khi in.');
+        return;
+      }
       if (localStorage.getItem(STORAGE_SKIP_PRINT_KEY) === '1') {
         handlePrint();
       } else {
@@ -2088,9 +2693,41 @@
       handleExportPdf();
     };
 
-    document.getElementById('btnExportJpg').onclick = () => handleExportImage('jpg');
+    // Sửa I5: bấm JPG khi có nhiều trang thì hỏi xuất trang hiện tại hay tất cả.
+    document.getElementById('btnExportJpg').onclick = () => {
+      if (state.pages.length > 1) {
+        document.getElementById('jpgChoiceText').textContent =
+          `Dự án có ${state.pages.length} trang. Bạn muốn xuất JPG trang nào?`;
+        document.getElementById('jpgChoiceModal').style.display = 'flex';
+      } else {
+        handleExportImage('jpg');
+      }
+    };
+    document.getElementById('btnJpgCurrent').onclick = () => {
+      document.getElementById('jpgChoiceModal').style.display = 'none';
+      handleExportImage('jpg');
+    };
+    document.getElementById('btnJpgAll').onclick = () => {
+      document.getElementById('jpgChoiceModal').style.display = 'none';
+      handleExportJpgAll();
+    };
+    document.getElementById('btnCloseJpgModal').onclick = () => {
+      document.getElementById('jpgChoiceModal').style.display = 'none';
+    };
+    document.getElementById('jpgChoiceModal').onclick = (e) => {
+      if (e.target.id === 'jpgChoiceModal') document.getElementById('jpgChoiceModal').style.display = 'none';
+    };
     document.getElementById('btnExportPng').onclick = () => handleExportImage('png');
     document.getElementById('btnExportPdf').onclick = handleExportPdf;
+
+    // Sửa I1: nút Lưu / Mở dự án (.json) ở header, cạnh nút xuất file.
+    document.getElementById('btnSaveProject').onclick = handleSaveProject;
+    document.getElementById('btnOpenProject').onclick = () => document.getElementById('inpOpenProjectFile').click();
+    document.getElementById('inpOpenProjectFile').onchange = (e) => {
+      const f = e.target.files?.[0];
+      if (f) handleOpenProjectFile(f);
+      e.target.value = '';
+    };
 
     // PWA install & Service Worker
     if ('serviceWorker' in navigator) {

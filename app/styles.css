@@ -117,6 +117,8 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+  flex-shrink: 1;
 }
 
 .brand-logo-img {
@@ -131,6 +133,9 @@ body {
   font-weight: 700;
   font-size: 15px;
   line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .brand-heart {
@@ -142,10 +147,23 @@ body {
   color: var(--text-secondary);
 }
 
+/* Sửa C: cụm nút header được cuộn ngang khi hẹp thay vì tràn ra ngoài
+   màn hình làm nút "In ngay" bị cắt mất một nửa. */
 .topbar-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.topbar-actions::-webkit-scrollbar {
+  display: none;
+}
+
+.topbar-actions .btn {
+  flex-shrink: 0;
 }
 
 .theme-switcher {
@@ -666,6 +684,21 @@ body {
   color: var(--text-secondary);
 }
 
+/* Sửa B: số tấm xếp được tính động từ hàm xếp lưới, không hard-code. */
+.preset-count {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-top: 3px;
+}
+
+.field-hint {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
 .template-item {
   display: flex;
   align-items: center;
@@ -717,11 +750,16 @@ body {
   flex-shrink: 0;
 }
 
+/* Sửa C: tab trang cuộn ngang có dấu hiệu mờ ở mép phải để biết còn tab nữa. */
 .page-tabs {
   display: flex;
   align-items: center;
   gap: 6px;
   overflow-x: auto;
+  flex: 1;
+  min-width: 0;
+  -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 88%, transparent 100%);
 }
 
 .page-tab {
@@ -767,6 +805,9 @@ body {
   font-weight: 600;
   cursor: pointer;
   font-family: inherit;
+  /* Sửa C: không để nút ngắt dòng/xuống 2 dòng ở màn hình hẹp. */
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .btn-add-page:hover {
@@ -778,6 +819,7 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .dim-badge {
@@ -1072,6 +1114,31 @@ body {
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 99px;
+}
+
+/* Sửa I3: ảnh dưới 150 DPI — cảnh báo mạnh (đỏ). */
+.dpi-warning.severe {
+  background: rgba(225, 29, 72, 0.94);
+  color: #fff;
+}
+
+/* Sửa I3: dòng nhắc chung về ảnh mờ, hiện phía trên tờ giấy. */
+.dpi-banner {
+  background: #fef3c7;
+  border-bottom: 1px solid #fcd34d;
+  color: #92400e;
+  padding: 7px 14px;
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+
+[data-theme='rosedark'] .dpi-banner {
+  background: #451a03;
+  border-bottom-color: #92400e;
+  color: #fde68a;
 }
 
 .slot-quick-actions {
@@ -1376,6 +1443,11 @@ body {
   border-radius: 99px;
 }
 
+/* Sửa E: nút đóng panel — chỉ hiện trên mobile (<=1024px), desktop ẩn. */
+.panel-close-btn {
+  display: none;
+}
+
 .mobile-nav {
   display: none;
 }
@@ -1481,5 +1553,49 @@ body {
     height: 31px;
     padding: 0 10px;
     font-size: 12px;
+  }
+  /* Sửa E: nút đóng panel dính ở đầu panel trên mobile để luôn thấy được. */
+  .panel-close-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    width: 100%;
+    height: 36px;
+    margin-bottom: 10px;
+    border-radius: 99px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-panel);
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  }
+}
+
+/* Sửa C: màn hình rất hẹp (điện thoại nhỏ) — chỉ giữ logo + icon nút In,
+   ẩn chữ "Photo Studio" và chữ "In ngay" để header không bao giờ tràn. */
+@media (max-width: 640px) {
+  .brand-title {
+    display: none;
+  }
+  .btn-print-label {
+    display: none;
+  }
+  .theme-switcher {
+    padding: 3px 5px;
+    gap: 3px;
+  }
+  .theme-dot {
+    width: 14px;
+    height: 14px;
+  }
+  .topbar {
+    gap: 8px;
   }
 }

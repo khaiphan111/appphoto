@@ -47,6 +47,15 @@
 
           <div class="divider-v hide-sm"></div>
 
+          <button id="btnSaveProject" class="btn btn-ghost btn-sm" title="Lưu toàn bộ dự án (bố cục + ảnh) ra file .json để mở lại sau">
+            💾 <span class="hide-sm">Dự án</span>
+          </button>
+
+          <button id="btnOpenProject" class="btn btn-ghost btn-sm" title="Mở file dự án .json đã lưu">
+            📂 <span class="hide-sm">Mở</span>
+          </button>
+          <input id="inpOpenProjectFile" type="file" accept="application/json,.json" style="display:none" />
+
           <button id="btnExportJpg" class="btn btn-secondary btn-sm" title="Xuất JPG 300/600 DPI (nhẹ, tiện gửi Zalo)">
             <span>JPG</span>
           </button>
@@ -60,7 +69,7 @@
           </button>
 
           <button id="btnPrint" class="btn btn-primary btn-sm">
-            <span>🖨️ In ngay</span>
+            <span>🖨️ <span class="btn-print-label">In ngay</span></span>
           </button>
         </div>
       </header>
@@ -76,6 +85,7 @@
           </div>
 
           <div class="sidebar-scroll">
+            <button type="button" class="panel-close-btn" data-close-panel>✕ Đóng · Xem tờ giấy</button>
             <!-- Tab 1: Layout -->
             <div id="tab-layout" class="panel-stack">
               <div class="summary-card">
@@ -166,6 +176,8 @@
                     <input id="inpGap" type="number" min="0" max="30" step="0.5" value="3" />
                   </label>
                 </div>
+                <div class="field-hint" id="marginHint">Lề tự động theo khổ giấy.</div>
+                <button type="button" id="btnResetMargin" class="btn btn-ghost btn-xs" style="display:none;margin-top:6px">↺ Về lề mặc định của khổ giấy</button>
               </div>
 
               <div class="section">
@@ -270,6 +282,8 @@
             <button id="btnCancelSwap" class="btn btn-ghost btn-xs">Hủy</button>
           </div>
 
+          <div id="dpiBanner" class="dpi-banner" style="display:none"></div>
+
           <div class="workspace-stage" id="workspaceStage">
             <div class="paper-sheet" id="paperSheet"></div>
           </div>
@@ -282,6 +296,7 @@
         <!-- Right Sidebar -->
         <aside class="sidebar sidebar-right" id="sidebarRight">
           <div class="sidebar-scroll">
+            <button type="button" class="panel-close-btn" data-close-panel>✕ Đóng · Xem tờ giấy</button>
             <!-- Photo Tray -->
             <div class="section" id="secPhotoTray">
               <div class="section-header-row">
@@ -318,6 +333,10 @@
                 <div>Bấm để chọn nhiều ảnh</div>
                 <span>Hoặc chạm trực tiếp vào từng ô trống trên tờ giấy</span>
               </div>
+
+              <button id="btnSamplePhotos" type="button" class="btn btn-ghost btn-sm" style="width:100%;margin-top:10px" title="Thêm 6 ảnh mẫu để thử dàn trang, chỉnh màu và in ngay">
+                🌸 Thêm ảnh mẫu để thử nhanh
+              </button>
 
               <div id="photoTrayGrid" class="photo-tray-grid" style="display:none"></div>
             </div>
@@ -367,6 +386,38 @@
                     <button type="button" data-sym=" ✨">✨</button>
                     <button type="button" data-sym=" 🎀">🎀</button>
                   </div>
+                </div>
+
+                <div class="field" id="copiesField">
+                  <span>Số bản in của ảnh này</span>
+                  <div class="inline-form">
+                    <input id="inpCopies" type="number" min="1" max="99" step="1" value="1" />
+                    <button type="button" id="btnFillCopies" class="btn btn-secondary btn-sm">Điền N bản</button>
+                  </div>
+                  <div class="field-hint" id="copiesHint">Điền vào các ô trống trên trang hiện tại.</div>
+                </div>
+
+                <div class="field" id="faceGuideField" style="display:none">
+                  <span>Khung căn mặt ảnh thẻ</span>
+                  <div class="btn-row-3">
+                    <button type="button" id="btnFaceCenter" class="btn btn-ghost btn-xs">◎ Căn giữa mặt</button>
+                    <button type="button" id="btnFaceSmaller" class="btn btn-ghost btn-xs">Khung nhỏ</button>
+                    <button type="button" id="btnFaceBigger" class="btn btn-ghost btn-xs">Khung lớn</button>
+                  </div>
+                  <div class="field-hint">Kéo trực tiếp khung xanh trên ảnh để di chuyển. Chỉ là khung hướng dẫn, không in ra giấy.</div>
+                </div>
+
+                <div class="field" id="bgWhiteField">
+                  <span>Làm trắng nền (cơ bản — nền trơn)</span>
+                  <label class="slider-field">
+                    <div class="slider-label">
+                      <span>Ngưỡng tách nền</span>
+                      <span id="valBgThresh">40</span>
+                    </div>
+                    <input id="rngBgThresh" type="range" min="10" max="120" step="5" value="40" />
+                  </label>
+                  <button type="button" id="btnWhitenBg" class="btn btn-secondary btn-sm">Áp dụng làm trắng nền</button>
+                  <div class="field-hint">Lấy màu 4 góc ảnh làm màu nền rồi tô trắng các điểm gần màu nền. Hiệu quả nhất với nền trơn một màu; nền phức tạp có thể bị lem. Ảnh gốc trong khay vẫn giữ nguyên.</div>
                 </div>
 
                 <label class="slider-field">
@@ -503,6 +554,23 @@
             <input id="chkSkipPrintPrompt" type="checkbox" />
             <span>Lần sau bấm "In ngay" thì mở thẳng hộp thoại in</span>
           </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- JPG Choice Modal -->
+    <div id="jpgChoiceModal" class="modal-backdrop" style="display:none">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Xuất ảnh JPG</h3>
+          <button id="btnCloseJpgModal" class="icon-btn">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:12px">
+          <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.55" id="jpgChoiceText">Dự án có nhiều trang. Bạn muốn xuất JPG trang nào?</div>
+          <div class="btn-row-2">
+            <button id="btnJpgCurrent" class="btn btn-primary btn-sm">Trang hiện tại</button>
+            <button id="btnJpgAll" class="btn btn-secondary btn-sm">Tất cả các trang</button>
+          </div>
         </div>
       </div>
     </div>
