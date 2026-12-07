@@ -441,8 +441,12 @@
                   </div>
                   <div class="field-hint" id="captionPolaroidHint" style="display:none">
                     Chữ chỉ hiện trên viền dưới khi khung là Polaroid.
-                    <button type="button" id="btnCaptionToPolaroid" class="btn btn-secondary btn-xs" style="margin-top:4px">Đổi sang khung Polaroid</button>
                   </div>
+                  <!-- Sửa (v14): nút này trước đây nằm TRONG gợi ý trên nên khi
+                       bật Polaroid, gợi ý bị ẩn là nút biến mất theo — không
+                       tắt lại được từ panel Chỉnh ảnh. Giờ nút đứng riêng,
+                       luôn hiện, nhãn đổi theo trạng thái (bật/tắt 2 chiều). -->
+                  <button type="button" id="btnCaptionToPolaroid" class="btn btn-secondary btn-xs" style="margin-top:4px">Đổi sang khung Polaroid</button>
                 </div>
 
                 <div class="field" id="stickerField">

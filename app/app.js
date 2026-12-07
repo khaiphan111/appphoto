@@ -4,7 +4,7 @@
   // Dấu phiên bản để kiểm chứng đúng bản đã deploy (vd curl app.js | grep APP_BUILD).
   // Đổi số này mỗi lần sửa + bump cache service worker cùng số, vì cổng kiểm tra
   // bằng tính năng (vd "đủ 2 nút xoay") không phân biệt được các bản gần nhau.
-  const APP_BUILD = 'v13';
+  const APP_BUILD = 'v14';
 
   const MM_PER_INCH = 25.4;
   const PT_PER_MM = 72 / 25.4;
@@ -1579,6 +1579,18 @@
   }
 
   async function addSamplePhotos() {
+    // Sửa (v14): chặn bấm trùng + hiện trạng thái đang tải. Trước đây bấm 2 lần
+    // trong lúc picsum đang tải (mất ~5s) thì chạy 2 lượt song song → 12 ảnh
+    // trong khay, mà nút vẫn hiện như bình thường nên người dùng tưởng nút hỏng.
+    if (state._sampleLoading) return;
+    state._sampleLoading = true;
+    const sampleBtn = document.getElementById('btnSamplePhotos');
+    const sampleBtnLabel = sampleBtn ? sampleBtn.textContent : '';
+    if (sampleBtn) {
+      sampleBtn.disabled = true;
+      sampleBtn.textContent = '⏳ Đang tải ảnh mẫu...';
+    }
+    try {
     const seeds = ['photostudio-hoa', 'photostudio-bien', 'photostudio-nui', 'photostudio-nang', 'photostudio-rung', 'photostudio-chieu'];
     const loaded = [];
     for (let i = 0; i < seeds.length; i++) {
@@ -1611,6 +1623,13 @@
     autoPlacePhotosIntoEmptySlots(loaded);
     showToast(`Đã thêm ${loaded.length} ảnh mẫu để thử nhanh`);
     renderAll();
+    } finally {
+      state._sampleLoading = false;
+      if (sampleBtn) {
+        sampleBtn.disabled = false;
+        sampleBtn.textContent = sampleBtnLabel;
+      }
+    }
   }
 
   function openSlotPicker(slotIndex) {
@@ -1682,19 +1701,20 @@
     document.getElementById('rngCornerMm').value = cfg.cornerRadiusMm || 0;
     document.getElementById('valCornerMm').textContent = `${cfg.cornerRadiusMm || 0} mm`;
 
-    // Sync Quick A4 Size Pills
-    document.getElementById('btnQuick6x9').classList.toggle(
-      'active',
-      cfg.paperId === 'A4' && cfg.slotWidthMm === 60 && cfg.slotHeightMm === 90
-    );
-    document.getElementById('btnQuick7x10').classList.toggle(
-      'active',
-      cfg.paperId === 'A4' && cfg.slotWidthMm === 70 && cfg.slotHeightMm === 100
-    );
-    document.getElementById('btnQuickPhotocard').classList.toggle(
-      'active',
-      cfg.paperId === 'A4' && cfg.slotWidthMm === 55 && cfg.slotHeightMm === 85
-    );
+    // Sync Quick A4 Size Pills — so sánh theo kích thước KHUNG THỰC TẾ
+    // (layout sau tự xoay), không theo số ghi trong config. Vd mẫu Kpop ghi
+    // 55×85 nhưng autoRotate xếp thành ô 85×55 (2 cột × 5 hàng): pill
+    // "Card 5.5×8.5" phải sáng, pill "6×9" phải tắt — trước đây so số config
+    // nên khi người dùng gõ tay cỡ đã xoay (vd 90×60) thì không pill nào sáng
+    // dù thực chất đó vẫn là cỡ 6×9. So khớp cả 2 chiều (w×h hoặc h×w).
+    const effLayout = computeLayout(cfg);
+    const effIs = (w, h) =>
+      cfg.paperId === 'A4' &&
+      ((effLayout.slotWidthMm === w && effLayout.slotHeightMm === h) ||
+        (effLayout.slotWidthMm === h && effLayout.slotHeightMm === w));
+    document.getElementById('btnQuick6x9').classList.toggle('active', effIs(60, 90));
+    document.getElementById('btnQuick7x10').classList.toggle('active', effIs(70, 100));
+    document.getElementById('btnQuickPhotocard').classList.toggle('active', effIs(55, 85));
 
     // Sync 5 Auto-Beauty Style Pills
     document.querySelectorAll('#autoStyleGroup .style-pill').forEach((btn) => {
@@ -1721,11 +1741,15 @@
   function renderPresets() {
     const container = document.getElementById('presetList');
     container.innerHTML = '';
+    // Sửa (v14): preset đang sáng phải khớp kích thước KHUNG THỰC TẾ (sau tự
+    // xoay), so khớp cả 2 chiều — cùng lý do như pill cỡ nhanh ở syncLeftInputs.
+    const effLayout = computeLayout(state.config);
+    const effIsPreset = (p) =>
+      state.config.paperId === p.paperId &&
+      ((effLayout.slotWidthMm === p.slotWidthMm && effLayout.slotHeightMm === p.slotHeightMm) ||
+        (effLayout.slotWidthMm === p.slotHeightMm && effLayout.slotHeightMm === p.slotWidthMm));
     PHOTO_PRESETS.forEach((p) => {
-      const active =
-        state.config.slotWidthMm === p.slotWidthMm &&
-        state.config.slotHeightMm === p.slotHeightMm &&
-        state.config.paperId === p.paperId;
+      const active = effIsPreset(p);
       const btn = document.createElement('button');
       btn.className = `preset-card ${active ? 'active' : ''}`;
       // Sửa B: số tấm hiển thị được TÍNH từ đúng hàm xếp lưới (countForPreset),
@@ -1895,7 +1919,19 @@
       state.swapSourceSlotIndex = null;
       renderAll();
     };
-    container.appendChild(addBtn);
+    // Sửa (v14): nút "+ Thêm trang" KHÔNG nằm trong #pageTabs nữa. Trước đây
+    // nó là con cuối của vùng cuộn ngang nên ở màn hẹp (vd 360px, vùng tab
+    // chỉ còn ~138px) nút bị đẩy ra ngoài vùng nhìn thấy, trông như bị cắt
+    // kèm thanh cuộn ngang. Giờ nút đứng riêng trong .workspace-bar, trước
+    // cụm thu phóng, không bao giờ bị cuộn mất (renderPageTabs chạy lại nhiều
+    // lần nên phải gỡ nút cũ trong bar trước khi gắn nút mới).
+    const bar = document.querySelector('.workspace-bar');
+    if (bar) {
+      bar.querySelectorAll(':scope > .btn-add-page').forEach((b) => b.remove());
+      const zoomEl = bar.querySelector('.zoom-controls');
+      if (zoomEl) bar.insertBefore(addBtn, zoomEl);
+      else bar.appendChild(addBtn);
+    }
   }
 
   // Sửa I4a: khung căn mặt giờ nhận vị trí/kích thước từ edit.faceGuide
@@ -2471,15 +2507,29 @@
 
       const bFill = document.createElement('button');
       bFill.textContent = '⧉';
-      bFill.title = 'Lấp đầy toàn bộ trang bằng ảnh này';
+      // Sửa (v14): lấp đầy trang bằng CÁC ảnh khác nhau trong khay, xoay vòng
+      // theo thứ tự khay. Trước đây nút này lấp cùng 1 ảnh vào mọi ô, trong
+      // khi "Chọn nhiều ảnh" tự dàn lại xếp các ảnh khác nhau — hai nút cùng
+      // mang ý "lấp đầy" mà hành vi ngược nhau nên người dùng thấy không nhất
+      // quán. Chỉ khi khay có đúng 1 ảnh thì mọi ô mới cùng ảnh đó (đúng).
+      bFill.title = 'Lấp đầy toàn bộ trang bằng các ảnh trong khay (xoay vòng)';
       bFill.onclick = () => {
         pushHistory();
         const count = computeLayout(state.config).count;
         const pg = state.pages[state.activePageIndex];
+        const ids = state.photos.map((x) => x.id);
+        if (!ids.length) return;
+        // Chuỗi lấp đầy bắt đầu từ chính ảnh của nút vừa bấm, rồi xoay vòng
+        // theo thứ tự khay — bấm ⧉ ở ảnh nào thì ảnh đó lên ô đầu tiên.
+        const startIdx = Math.max(0, ids.indexOf(p.id));
         for (let i = 0; i < count; i++) {
-          pg.slots[i] = { photoId: p.id, edit: { ...DEFAULT_EDIT } };
+          pg.slots[i] = { photoId: ids[(startIdx + i) % ids.length], edit: { ...DEFAULT_EDIT } };
         }
-        showToast(`Đã lấp đầy ${count} ô trên trang ${state.activePageIndex + 1}`);
+        showToast(
+          ids.length === 1
+            ? `Đã lấp đầy ${count} ô trên trang ${state.activePageIndex + 1} bằng ảnh này`
+            : `Đã lấp đầy ${count} ô trên trang ${state.activePageIndex + 1} bằng ${ids.length} ảnh trong khay`
+        );
         renderWorkspace();
       };
 
@@ -2559,6 +2609,9 @@
     document.getElementById('captionField').style.display = 'flex';
     document.getElementById('captionPolaroidHint').style.display =
       state.config.frameStyle === 'polaroid' ? 'none' : 'block';
+    // Sửa (v14): nút Polaroid luôn hiện, nhãn đổi theo trạng thái hiện tại.
+    document.getElementById('btnCaptionToPolaroid').textContent =
+      state.config.frameStyle === 'polaroid' ? 'Tắt khung Polaroid' : 'Đổi sang khung Polaroid';
 
     // V13: đồng bộ font/màu chữ tay, họa tiết và nút chỉnh sticker đã chọn.
     document.querySelectorAll('#captionFontGroup button').forEach((btn) => {
@@ -2799,9 +2852,9 @@
     };
     document.getElementById('btnOrientPortrait').onclick = () => { pushHistory(); state.config.orientation = 'portrait'; renderAll(); };
     document.getElementById('btnOrientLandscape').onclick = () => { pushHistory(); state.config.orientation = 'landscape'; renderAll(); };
-    document.getElementById('inpSlotW').oninput = (e) => { state.config.slotWidthMm = Math.max(5, Number(e.target.value) || 0); renderWorkspace(); renderPresets(); };
-    document.getElementById('inpSlotH').oninput = (e) => { state.config.slotHeightMm = Math.max(5, Number(e.target.value) || 0); renderWorkspace(); renderPresets(); };
-    document.getElementById('chkAutoRotate').onchange = (e) => { pushHistory(); state.config.autoRotate = e.target.checked; renderWorkspace(); };
+    document.getElementById('inpSlotW').oninput = (e) => { state.config.slotWidthMm = Math.max(5, Number(e.target.value) || 0); syncLeftInputs(); renderWorkspace(); renderPresets(); };
+    document.getElementById('inpSlotH').oninput = (e) => { state.config.slotHeightMm = Math.max(5, Number(e.target.value) || 0); syncLeftInputs(); renderWorkspace(); renderPresets(); };
+    document.getElementById('chkAutoRotate').onchange = (e) => { pushHistory(); state.config.autoRotate = e.target.checked; syncLeftInputs(); renderWorkspace(); renderPresets(); };
     document.getElementById('chkBorderless').onchange = (e) => { pushHistory(); state.config.borderless = e.target.checked; syncLeftInputs(); renderWorkspace(); };
     document.getElementById('inpMargin').oninput = (e) => {
       state.config.marginMm = Math.max(0, Number(e.target.value) || 0);
@@ -3285,9 +3338,11 @@
     });
     document.getElementById('inpCaption').oninput = (e) => editActive({ caption: e.target.value });
     // Sửa C: 1 chạm đổi khung sang Polaroid để chữ ghi tay hiện lên ảnh/in ra được.
+    // Sửa (v14): nút là bật/tắt 2 chiều — đang Polaroid thì bấm để tắt về
+    // "Không viền" ngay từ panel Chỉnh ảnh, không cần sang panel Bố cục.
     document.getElementById('btnCaptionToPolaroid').onclick = () => {
       pushHistory();
-      state.config.frameStyle = 'polaroid';
+      state.config.frameStyle = state.config.frameStyle === 'polaroid' ? 'none' : 'polaroid';
       syncLeftInputs();
       renderWorkspace();
       renderEditor();
