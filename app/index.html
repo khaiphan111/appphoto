@@ -236,23 +236,27 @@
             </div>
           </div>
 
-          <!-- Quick Batch Bar: 6x9 / 7x10 A4 + Auto-Brightness -->
+          <!-- Quick Batch Bar: 6x9 / 7x10 A4 + 5 Auto-Beauty Styles -->
           <div class="quick-batch-bar">
             <div class="quick-size-group">
-              <span class="quick-label">⚡ Dàn nhanh A4:</span>
-              <button type="button" id="btnQuick6x9" class="quick-pill active" title="A4 xếp 9 ảnh 60×90 mm">6×9 cm (9 ảnh)</button>
-              <button type="button" id="btnQuick7x10" class="quick-pill" title="A4 xếp 8 ảnh 70×100 mm tối ưu">7×10 cm (8 ảnh)</button>
+              <span class="quick-label">⚡ A4:</span>
+              <button type="button" id="btnQuick6x9" class="quick-pill active" title="A4 xếp 9 ảnh 60×90 mm">6×9 (9 ảnh)</button>
+              <button type="button" id="btnQuick7x10" class="quick-pill" title="A4 xếp 8 ảnh 70×100 mm tối ưu">7×10 (8 ảnh)</button>
               <button type="button" id="btnQuickPhotocard" class="quick-pill hide-sm" title="A4 xếp 9 Photocard 55×85 mm bo góc">Card 5.5×8.5</button>
             </div>
 
             <div class="quick-enhance-group">
-              <button type="button" id="btnAutoBrightAll" class="btn btn-primary btn-xs" title="Phân tích từng ảnh và tự động tăng sáng thông minh chống tối khi in">
-                ☀️ Tự cân sáng tất cả
-              </button>
-              <label class="quick-bright-slider" title="Tăng/giảm độ sáng đồng loạt cho tất cả ảnh trên mọi trang">
-                <span>Sáng cả bộ:</span>
-                <input id="rngGlobalBright" type="range" min="80" max="145" step="1" value="108" />
-                <span id="valGlobalBright">108%</span>
+              <div class="auto-style-pills" id="autoStyleGroup" title="Chế độ tự động làm đẹp hàng loạt cho cả bộ ảnh">
+                <button type="button" class="style-pill active" data-style="auto">✨ Tự đẹp in</button>
+                <button type="button" class="style-pill" data-style="beauty">🌸 Trắng hồng</button>
+                <button type="button" class="style-pill" data-style="vintage">🎞️ Vintage</button>
+                <button type="button" class="style-pill" data-style="vivid">💎 Sắc nét</button>
+                <button type="button" class="style-pill" data-style="original">📷 Gốc</button>
+              </div>
+              <label class="quick-bright-slider" title="Tăng/giảm sáng thêm đồng loạt cho tất cả ảnh">
+                <span>☀️</span>
+                <input id="rngGlobalBright" type="range" min="80" max="140" step="1" value="100" />
+                <span id="valGlobalBright">100%</span>
               </label>
             </div>
           </div>

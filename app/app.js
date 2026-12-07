@@ -91,11 +91,20 @@
     swapSourceSlotIndex: null,
     pickerTargetSlotIndex: null,
     viewScale: 1,
+    batchStyle: 'auto', // 'auto' | 'beauty' | 'vintage' | 'vivid' | 'original'
     autoFillOnDrop: true,
     autoOrientPhoto: true,
     autoBrightOnDrop: true,
     historyPast: [],
     historyFuture: []
+  };
+
+  const BATCH_STYLE_LABELS = {
+    auto: '✨ Tự đẹp chuẩn in (Cân sáng vùng tối + Khử ám vàng)',
+    beauty: '🌸 Trắng hồng Hàn Quốc (Sáng da + Trong trẻo)',
+    vintage: '🎞️ Nàng thơ Vintage (Tông film ấm nhẹ)',
+    vivid: '💎 Sắc nét Photocard (Màu tươi + Tăng nét in)',
+    original: '📷 Ảnh gốc (Giữ nguyên màu gốc)'
   };
 
   let deferredPwaPrompt = null;
@@ -319,12 +328,18 @@
     }
 
     const loaded = {};
+    const activeStyle = state.autoBrightOnDrop ? state.batchStyle : 'original';
     await Promise.all(
       Array.from(uniqueIds).map(async (id) => {
         const photo = getPhotoById(id);
         if (photo) {
           try {
-            loaded[id] = await loadImageObj(photo.url);
+            const rawImg = await loadImageObj(photo.url);
+            if (activeStyle && activeStyle !== 'original') {
+              loaded[id] = renderEnhancedOffscreen(rawImg, activeStyle, photo.stats, true);
+            } else {
+              loaded[id] = rawImg;
+            }
           } catch {}
         }
       })
@@ -376,7 +391,7 @@
         const rot90 = (edit.rotation || 0) % 180 !== 0;
         const tW = rot90 ? ih : iw;
         const tH = rot90 ? iw : ih;
-        const imgAsp = img.naturalWidth / img.naturalHeight;
+        const imgAsp = (img.naturalWidth || img.width) / (img.naturalHeight || img.height);
         const boxAsp = tW / tH;
         let dW, dH;
         if (edit.fitMode === 'fit') {
@@ -604,8 +619,8 @@
     }
   }
 
-  // ===== Smart Auto-Brightness & Auto-Orient Helpers =====
-  function analyzePhotoBrightness(img) {
+  // ===== Smart Image Enhancement Engine (Shadow Lift, Auto WB, Rosy/Vintage/Vivid, Print Sharpen) =====
+  function analyzePhotoStats(img) {
     try {
       const c = document.createElement('canvas');
       c.width = 64;
@@ -613,20 +628,172 @@
       const ctx = c.getContext('2d', { willReadFrequently: true });
       ctx.drawImage(img, 0, 0, 64, 64);
       const data = ctx.getImageData(0, 0, 64, 64).data;
-      let sum = 0;
+      let sumL = 0, sumR = 0, sumG = 0, sumB = 0;
       const pixels = data.length / 4;
       for (let i = 0; i < data.length; i += 4) {
-        sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        sumR += r; sumG += g; sumB += b;
+        sumL += 0.299 * r + 0.587 * g + 0.114 * b;
       }
-      const mean = sum / pixels;
-      if (mean < 80) return { brightness: 126, contrast: 105, saturation: 106, mean: Math.round(mean) };
-      if (mean < 110) return { brightness: 118, contrast: 103, saturation: 105, mean: Math.round(mean) };
-      if (mean < 140) return { brightness: 112, contrast: 102, saturation: 104, mean: Math.round(mean) };
-      if (mean < 170) return { brightness: 107, contrast: 101, saturation: 103, mean: Math.round(mean) };
-      return { brightness: 102, contrast: 100, saturation: 102, mean: Math.round(mean) };
+      return {
+        meanLuma: sumL / pixels,
+        avgR: Math.max(1, sumR / pixels),
+        avgG: Math.max(1, sumG / pixels),
+        avgB: Math.max(1, sumB / pixels)
+      };
     } catch {
-      return { brightness: 108, contrast: 102, saturation: 103, mean: 128 };
+      return { meanLuma: 128, avgR: 128, avgG: 128, avgB: 128 };
     }
+  }
+
+  function buildStyleLUTs(mode, stats) {
+    const s = stats || { meanLuma: 128, avgR: 128, avgG: 128, avgB: 128 };
+    const lutR = new Uint8ClampedArray(256);
+    const lutG = new Uint8ClampedArray(256);
+    const lutB = new Uint8ClampedArray(256);
+
+    // Shadow lift amount adapts to how dark the photo actually is
+    let shadowLift = 0.08;
+    if (s.meanLuma < 85) shadowLift = 0.42;
+    else if (s.meanLuma < 115) shadowLift = 0.30;
+    else if (s.meanLuma < 145) shadowLift = 0.18;
+    else if (s.meanLuma < 170) shadowLift = 0.10;
+    else shadowLift = 0.03;
+
+    // Gentle Auto White Balance (clamped & blended 45% to keep natural mood)
+    const avgGray = (s.avgR + s.avgG + s.avgB) / 3;
+    const clampGain = (g) => Math.max(0.90, Math.min(1.12, g));
+    const wbR = 1 + (clampGain(avgGray / s.avgR) - 1) * 0.45;
+    const wbG = 1 + (clampGain(avgGray / s.avgG) - 1) * 0.45;
+    const wbB = 1 + (clampGain(avgGray / s.avgB) - 1) * 0.45;
+
+    for (let i = 0; i < 256; i++) {
+      let x = i / 255;
+
+      // 1. Smart Shadow Lift with Highlight Protection (tapers to 0 at x -> 1)
+      if (mode === 'auto' || mode === 'beauty' || mode === 'vivid') {
+        const liftCurve = Math.pow(1 - x, 1.75) * x * 2.2;
+        x = Math.min(1, x + shadowLift * liftCurve);
+      }
+
+      // 2. Mode-specific tone curve
+      let r = x, g = x, b = x;
+      if (mode === 'auto') {
+        // Gentle print clarity & slight warmth compensation via Auto WB
+        r = ((r - 0.5) * 1.03 + 0.5) * wbR;
+        g = ((g - 0.5) * 1.03 + 0.5) * wbG;
+        b = ((b - 0.5) * 1.03 + 0.5) * wbB;
+      } else if (mode === 'beauty') {
+        // Airy Korean rosy bright skin (soft contrast, luminous midtones, gentle peach-rose)
+        const midBoost = Math.sin(x * Math.PI) * 0.065;
+        const base = Math.min(1, (x + midBoost - 0.5) * 0.96 + 0.5);
+        r = base * wbR * 1.035;
+        g = base * wbG * 1.005;
+        b = base * wbB * 1.015;
+      } else if (mode === 'vintage') {
+        // Soft lifted film blacks + warm golden tint
+        const soft = 0.045 + x * 0.92;
+        r = soft * 1.055;
+        g = soft * 1.01;
+        b = soft * 0.915;
+      } else if (mode === 'vivid') {
+        // Punchy Photocard clarity
+        const crisp = (x - 0.5) * 1.09 + 0.5;
+        r = crisp * wbR;
+        g = crisp * wbG;
+        b = crisp * wbB;
+      }
+
+      lutR[i] = Math.round(Math.max(0, Math.min(1, r)) * 255);
+      lutG[i] = Math.round(Math.max(0, Math.min(1, g)) * 255);
+      lutB[i] = Math.round(Math.max(0, Math.min(1, b)) * 255);
+    }
+    return { lutR, lutG, lutB };
+  }
+
+  function applyFastSharpen(imgData, amount) {
+    if (!amount || amount <= 0) return;
+    const w = imgData.width, h = imgData.height;
+    const src = new Uint8ClampedArray(imgData.data);
+    const dst = imgData.data;
+    const a = amount;
+    const center = 1 + 4 * a;
+
+    for (let y = 1; y < h - 1; y++) {
+      let row = y * w * 4;
+      for (let x = 1; x < w - 1; x++) {
+        const i = row + x * 4;
+        const up = i - w * 4;
+        const dn = i + w * 4;
+        const lf = i - 4;
+        const rt = i + 4;
+        dst[i] = src[i] * center - (src[up] + src[dn] + src[lf] + src[rt]) * a;
+        dst[i + 1] = src[i + 1] * center - (src[up + 1] + src[dn + 1] + src[lf + 1] + src[rt + 1]) * a;
+        dst[i + 2] = src[i + 2] * center - (src[up + 2] + src[dn + 2] + src[lf + 2] + src[rt + 2]) * a;
+      }
+    }
+  }
+
+  function renderEnhancedOffscreen(img, mode, stats, isPrintExport) {
+    // Cap preview size at 900px for instant responsiveness; keep full res (up to 2400px) for 300/600 DPI print
+    const maxDim = isPrintExport ? 2400 : 900;
+    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+    const w = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
+    const h = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+
+    if (mode === 'original') return c;
+
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const d = imgData.data;
+    const { lutR, lutG, lutB } = buildStyleLUTs(mode, stats);
+    const satBoost = mode === 'vivid' ? 1.15 : mode === 'beauty' ? 1.05 : mode === 'auto' ? 1.04 : 0.96;
+
+    for (let i = 0; i < d.length; i += 4) {
+      let r = lutR[d[i]];
+      let g = lutG[d[i + 1]];
+      let b = lutB[d[i + 2]];
+      if (satBoost !== 1) {
+        const l = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = l + (r - l) * satBoost;
+        g = l + (g - l) * satBoost;
+        b = l + (b - l) * satBoost;
+      }
+      d[i] = r;
+      d[i + 1] = g;
+      d[i + 2] = b;
+    }
+
+    // Print sharpen pass (compensates for Zalo compression & inkjet paper dot gain)
+    if (isPrintExport && (mode === 'auto' || mode === 'vivid')) {
+      applyFastSharpen(imgData, mode === 'vivid' ? 0.36 : 0.20);
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+    return c;
+  }
+
+  function getPreviewUrlForPhoto(photo) {
+    if (!photo) return '';
+    const mode = state.autoBrightOnDrop ? state.batchStyle : 'original';
+    if (!mode || mode === 'original') return photo.url;
+    if (!photo.enhancedCache) photo.enhancedCache = {};
+    if (photo.enhancedCache[mode]) return photo.enhancedCache[mode];
+    if (photo._rawImg) {
+      try {
+        const c = renderEnhancedOffscreen(photo._rawImg, mode, photo.stats, false);
+        photo.enhancedCache[mode] = c.toDataURL('image/jpeg', 0.90);
+        return photo.enhancedCache[mode];
+      } catch {
+        return photo.url;
+      }
+    }
+    return photo.url;
   }
 
   function buildSmartSlotEdit(photo, layout, existingEdit) {
@@ -636,10 +803,25 @@
       const slotLandscape = layout.slotWidthMm > layout.slotHeightMm;
       base.rotation = photoLandscape !== slotLandscape ? 90 : 0;
     }
-    if (photo && state.autoBrightOnDrop && photo.autoEnhance && !existingEdit) {
-      base.brightness = photo.autoEnhance.brightness;
-      base.contrast = photo.autoEnhance.contrast;
-      base.saturation = photo.autoEnhance.saturation;
+
+    // Smart Portrait Framing: preserve head/face on tall portrait photos (e.g. 9:16 -> 6x9 / 7x10)
+    if (photo && !existingEdit && base.fitMode === 'fill' && photo.height > photo.width) {
+      const rot90 = (base.rotation || 0) % 180 !== 0;
+      const slotLong = Math.max(layout.slotWidthMm, layout.slotHeightMm);
+      const slotShort = Math.min(layout.slotWidthMm, layout.slotHeightMm);
+      const photoRatio = photo.height / photo.width;
+      const slotRatio = slotLong / slotShort;
+      if (photoRatio > slotRatio * 1.06) {
+        const excess = (photoRatio / slotRatio - 1) / 2;
+        const safeShift = Number(Math.min(0.14, excess * 0.55).toFixed(3));
+        if (rot90) {
+          base.offsetX = -safeShift;
+          base.offsetY = 0;
+        } else {
+          base.offsetX = 0;
+          base.offsetY = safeShift;
+        }
+      }
     }
     return base;
   }
@@ -737,14 +919,16 @@
       const url = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
-        const autoEnhance = analyzePhotoBrightness(img);
+        const stats = analyzePhotoStats(img);
         resolve({
           id: uid('photo'),
           name: file.name,
           url,
           width: img.naturalWidth,
           height: img.naturalHeight,
-          autoEnhance
+          stats,
+          _rawImg: img,
+          enhancedCache: {}
         });
       };
       img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
@@ -856,6 +1040,11 @@
       'active',
       cfg.paperId === 'A4' && cfg.slotWidthMm === 55 && cfg.slotHeightMm === 85
     );
+
+    // Sync 5 Auto-Beauty Style Pills
+    document.querySelectorAll('#autoStyleGroup .style-pill').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.style === state.batchStyle);
+    });
   }
 
   function renderPresets() {
@@ -1076,7 +1265,7 @@
         }
         const img = document.createElement('img');
         img.className = 'slot-img';
-        img.src = photo.url;
+        img.src = getPreviewUrlForPhoto(photo);
         img.draggable = false;
         img.style.objectFit = edit.fitMode === 'fit' ? 'contain' : 'cover';
         img.style.filter = `brightness(${edit.brightness}%) contrast(${edit.contrast}%) saturate(${edit.saturation}%) sepia(${edit.sepia || 0}%)`;
@@ -1655,34 +1844,17 @@
     document.getElementById('btnQuickPhotocard').onclick = () =>
       applyQuickA4Mode(55, 85, 5, 3, 3, 'A4 • Photocard 5.5×8.5 cm');
 
-    document.getElementById('btnAutoBrightAll').onclick = () => {
-      let count = 0;
-      pushHistory();
-      state.pages.forEach((pg) => {
-        Object.keys(pg.slots).forEach((k) => {
-          const item = pg.slots[k];
-          const photo = item ? getPhotoById(item.photoId) : null;
-          if (photo && photo.autoEnhance) {
-            item.edit = {
-              ...DEFAULT_EDIT,
-              ...(item.edit || {}),
-              brightness: photo.autoEnhance.brightness,
-              contrast: photo.autoEnhance.contrast,
-              saturation: photo.autoEnhance.saturation,
-              filterPreset: 'custom'
-            };
-            count++;
-          }
-        });
-      });
-      if (count === 0) {
-        showToast('Hãy thả ảnh vào trước để tự cân sáng nhé!');
-      } else {
-        showToast(`☀️ Đã tự động cân sáng thông minh cho ${count} ảnh!`);
+    document.querySelectorAll('#autoStyleGroup .style-pill').forEach((btn) => {
+      btn.onclick = () => {
+        const nextStyle = btn.dataset.style;
+        state.batchStyle = nextStyle;
+        state.autoBrightOnDrop = nextStyle !== 'original';
+        document.getElementById('chkAutoBrightOnDrop').checked = state.autoBrightOnDrop;
+        syncLeftInputs();
         renderWorkspace();
-        renderEditor();
-      }
-    };
+        showToast(BATCH_STYLE_LABELS[nextStyle] || 'Đã đổi chế độ làm đẹp');
+      };
+    });
 
     const rngGlobalBright = document.getElementById('rngGlobalBright');
     const valGlobalBright = document.getElementById('valGlobalBright');
@@ -1716,6 +1888,10 @@
     };
     document.getElementById('chkAutoBrightOnDrop').onchange = (e) => {
       state.autoBrightOnDrop = e.target.checked;
+      if (!e.target.checked) state.batchStyle = 'original';
+      else if (state.batchStyle === 'original') state.batchStyle = 'auto';
+      syncLeftInputs();
+      renderWorkspace();
     };
 
     // Photo Tray upload & Tap-to-fill picker
