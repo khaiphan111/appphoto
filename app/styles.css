@@ -1443,9 +1443,48 @@ body {
   border-radius: 99px;
 }
 
-/* Sửa E: nút đóng panel — chỉ hiện trên mobile (<=1024px), desktop ẩn. */
+/* Nút đóng panel — hiện ở mọi cỡ màn hình, dính ở đầu panel để luôn thấy
+   được khi cuộn (desktop: thu gọn sidebar; mobile: về tờ giấy). */
 .panel-close-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  width: 100%;
+  height: 36px;
+  margin-bottom: 10px;
+  border-radius: 99px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-panel);
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+/* Nút mở lại panel khi đã đóng trên desktop (ẩn mặc định). */
+#btnShowPanels {
   display: none;
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 40;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+
+@media (min-width: 1025px) {
+  /* Desktop: đóng panel thì ẩn cả 2 sidebar, vùng giấy giãn ra hết cỡ. */
+  .studio-body.panels-collapsed .sidebar {
+    display: none;
+  }
+  .studio-body.panels-collapsed #btnShowPanels {
+    display: inline-flex;
+  }
 }
 
 .mobile-nav {
@@ -1554,28 +1593,7 @@ body {
     padding: 0 10px;
     font-size: 12px;
   }
-  /* Sửa E: nút đóng panel dính ở đầu panel trên mobile để luôn thấy được. */
-  .panel-close-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    position: sticky;
-    top: 0;
-    z-index: 5;
-    width: 100%;
-    height: 36px;
-    margin-bottom: 10px;
-    border-radius: 99px;
-    border: 1px solid var(--border-strong);
-    background: var(--bg-panel);
-    color: var(--accent);
-    font-family: inherit;
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-  }
+  /* Nút đóng panel dùng chung kiểu ở trên (hiện mọi cỡ màn hình). */
 }
 
 /* Sửa C: màn hình rất hẹp (điện thoại nhỏ) — chỉ giữ logo + icon nút In,

@@ -85,7 +85,7 @@
           </div>
 
           <div class="sidebar-scroll">
-            <button type="button" class="panel-close-btn" data-close-panel>✕ Đóng · Xem tờ giấy</button>
+            <button type="button" class="panel-close-btn" data-close-panel title="Đóng panel — xem tờ giấy (phím Esc)">✕ Đóng · Xem tờ giấy</button>
             <!-- Tab 1: Layout -->
             <div id="tab-layout" class="panel-stack">
               <div class="summary-card">
@@ -291,12 +291,15 @@
           <div class="workspace-footer">
             Chạm ô trống để thêm ảnh • Kéo chuột căn khung • 🔒 Ảnh xử lý 100% trên máy bạn, không tải lên máy chủ
           </div>
+
+          <!-- Nút mở lại panel khi đã đóng trên desktop (chỉ hiện khi panel đang ẩn) -->
+          <button type="button" id="btnShowPanels" class="btn btn-primary btn-sm" title="Hiện lại panel Bố cục và Khay ảnh">☰ Hiện panel</button>
         </main>
 
         <!-- Right Sidebar -->
         <aside class="sidebar sidebar-right" id="sidebarRight">
           <div class="sidebar-scroll">
-            <button type="button" class="panel-close-btn" data-close-panel>✕ Đóng · Xem tờ giấy</button>
+            <button type="button" class="panel-close-btn" data-close-panel title="Đóng panel — xem tờ giấy (phím Esc)">✕ Đóng · Xem tờ giấy</button>
             <!-- Photo Tray -->
             <div class="section" id="secPhotoTray">
               <div class="section-header-row">

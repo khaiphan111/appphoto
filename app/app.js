@@ -808,6 +808,13 @@
       return;
     }
     setBusy(true);
+    // Watchdog độc lập cho flow in: luôn bật lại các nút header sau 15 giây,
+    // dù hộp thoại in hệ thống không bao giờ mở ra, afterprint không bắn,
+    // hay một await nào đó trong flow in bị treo. Cố tình KHÔNG lưu id để
+    // clear ở bất kỳ đường nào: setBusy(false) chỉ gỡ disabled nên chạy thừa
+    // cũng vô hại; timer này đặt ngay sau setBusy(true) nên bao phủ mọi điểm
+    // treo có thể xảy ra phía dưới (render trang, tải ảnh iframe, print()).
+    setTimeout(() => setBusy(false), 15000);
     // Sửa A: lưu vị trí cuộn để khôi phục sau khi in xong.
     // Nguyên nhân gây lệch trang cũ: iframe in đặt position:fixed ở right:0
     // bottom:0 + gọi iframe.contentWindow.focus() — khi trang đang tràn ngang
@@ -824,6 +831,9 @@
       if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe);
       iframe = null;
       window.scrollTo(savedX, savedY);
+      // Bật lại các nút header ngay khi in xong (kể cả khi afterprint bắn
+      // nhưng hàm async handlePrint còn đang treo ở đâu đó chưa tới finally).
+      setBusy(false);
     };
     try {
       const layout = computeLayout(state.config);
@@ -2232,18 +2242,64 @@
       const rightScroll = document.querySelector('#sidebarRight .sidebar-scroll');
       if (leftScroll) leftScroll.scrollTop = 0;
       if (rightScroll) rightScroll.scrollTop = 0;
+      if (tab !== 'canvas') {
+        // Phòng trường hợp đổi cỡ cửa sổ khi panel desktop đang thu gọn.
+        studioBody.classList.remove('panels-collapsed');
+        document.getElementById('btnShowPanels').style.display = 'none';
+      }
       if (tab === 'canvas') renderWorkspace();
     }
+    // Đóng panel — HÀM DÙNG CHUNG cho mọi đường đóng (nút ✕, tab "Tờ giấy",
+    // phím Esc) để không lệch hành vi: mobile thì về tờ giấy, desktop thì
+    // thu gọn cả 2 sidebar và hiện nút mở lại.
+    function closePanels() {
+      if (window.innerWidth <= 1024) {
+        switchMobileTab('canvas');
+      } else if (!studioBody.classList.contains('panels-collapsed')) {
+        studioBody.classList.add('panels-collapsed');
+        document.getElementById('btnShowPanels').style.display = 'inline-flex';
+        renderWorkspace();
+      }
+    }
+    function openPanels() {
+      studioBody.classList.remove('panels-collapsed');
+      document.getElementById('btnShowPanels').style.display = 'none';
+      renderWorkspace();
+    }
+    document.getElementById('btnShowPanels').onclick = openPanels;
+    // Đóng modal đang mở (nếu có): slot picker, Mẹo in, chuẩn bị in, xuất JPG.
+    function closeTopModal() {
+      const ids = ['slotPickerModal', 'epsonModal', 'printChoiceModal', 'jpgChoiceModal'];
+      for (const id of ids) {
+        const m = document.getElementById(id);
+        if (m && m.style.display !== 'none') {
+          m.style.display = 'none';
+          return true;
+        }
+      }
+      return false;
+    }
     document.querySelectorAll('#mobileNav .mobile-nav-btn').forEach((btn) => {
-      btn.onclick = () => switchMobileTab(btn.dataset.mobTab);
+      btn.onclick = () => {
+        if (btn.dataset.mobTab === 'canvas') closePanels();
+        else switchMobileTab(btn.dataset.mobTab);
+      };
     });
     document.querySelectorAll('[data-close-panel]').forEach((btn) => {
-      btn.onclick = () => switchMobileTab('canvas');
+      btn.onclick = () => closePanels();
     });
 
     window.addEventListener('resize', () => {
       clearTimeout(init._rz);
-      init._rz = setTimeout(() => renderWorkspace(), 120);
+      init._rz = setTimeout(() => {
+        // Thu hẹp sang mobile thì bỏ trạng thái thu gọn của desktop (mobile
+        // có thanh điều hướng dưới riêng để mở lại panel).
+        if (window.innerWidth <= 1024) {
+          studioBody.classList.remove('panels-collapsed');
+          document.getElementById('btnShowPanels').style.display = 'none';
+        }
+        renderWorkspace();
+      }, 120);
     });
 
     // Undo / Redo & Swap cancel
@@ -2255,7 +2311,14 @@
     };
 
     window.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      const tag = e.target.tagName;
+      const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable;
+      // Esc khi đang gõ trong ô nhập: chỉ bỏ focus, không đóng panel/modal.
+      if (e.key === 'Escape' && inField) {
+        e.target.blur();
+        return;
+      }
+      if (inField) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         if (e.shiftKey) redo();
@@ -2263,12 +2326,16 @@
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
         e.preventDefault();
         redo();
-      } else if (e.key === 'Escape' && state.swapSourceSlotIndex !== null) {
-        state.swapSourceSlotIndex = null;
-        renderWorkspace();
-      } else if (e.key === 'Escape' && window.innerWidth <= 1024) {
-        // Sửa E: Esc trên điện thoại cũng đóng panel về tờ giấy.
-        switchMobileTab('canvas');
+      } else if (e.key === 'Escape') {
+        if (state.swapSourceSlotIndex !== null) {
+          state.swapSourceSlotIndex = null;
+          renderWorkspace();
+        } else if (closeTopModal()) {
+          // Vừa đóng 1 modal đang mở (Mẹo in / chuẩn bị in / xuất JPG / chọn ảnh).
+        } else {
+          // Esc đóng panel đang mở (desktop: thu gọn sidebar; mobile: về tờ giấy).
+          closePanels();
+        }
       }
     });
 
