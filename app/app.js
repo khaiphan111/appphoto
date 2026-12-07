@@ -22,7 +22,7 @@
     { id: 'p-instax-mini', name: '🌸 Instax Mini (54×86 mm)', desc: 'Viền Polaroid hồng/trắng siêu xinh', slotWidthMm: 54, slotHeightMm: 86, paperId: 'A4', orientation: 'portrait', marginMm: 5, gapMm: 3, autoRotate: true, cutMarks: 'corners', frameStyle: 'polaroid', frameColor: '#ffffff', showFaceGuide: false },
     { id: 'p-instax-sq', name: '✨ Instax Vuông (62×62 mm)', desc: 'Khung vuông Polaroid lưu kỷ niệm', slotWidthMm: 62, slotHeightMm: 62, paperId: 'A4', orientation: 'portrait', marginMm: 5, gapMm: 3, autoRotate: true, cutMarks: 'corners', frameStyle: 'polaroid', frameColor: '#fff6e9', showFaceGuide: false },
     { id: 'p-60x90', name: 'Ảnh 60×90 mm (Ảnh ví)', desc: 'Khung 6×9 cm phổ biến', slotWidthMm: 60, slotHeightMm: 90, paperId: 'A4', orientation: 'portrait', marginMm: 5, gapMm: 3, autoRotate: true, cutMarks: 'corners', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false },
-    { id: 'p-70x100', name: 'Ảnh 70×100 mm (Polaroid)', desc: 'Khung 7×10 cm có viền Polaroid đẹp', slotWidthMm: 70, slotHeightMm: 100, paperId: 'A4', orientation: 'portrait', marginMm: 5, gapMm: 3, autoRotate: true, cutMarks: 'corners', frameStyle: 'polaroid', frameColor: '#ffe4ec', showFaceGuide: false },
+    { id: 'p-70x100', name: 'Ảnh 70×100 mm (8 ảnh/A4)', desc: 'Khung 7×10 cm tối ưu xếp đủ 8 ảnh/tờ A4', slotWidthMm: 70, slotHeightMm: 100, paperId: 'A4', orientation: 'portrait', marginMm: 3, gapMm: 2, autoRotate: true, cutMarks: 'corners', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false },
     { id: 'p-3x4', name: 'Ảnh thẻ 3×4 cm', desc: '30×40 mm chuẩn hồ sơ + khung căn mặt', slotWidthMm: 30, slotHeightMm: 40, paperId: 'A4', orientation: 'portrait', marginMm: 6, gapMm: 3, autoRotate: false, cutMarks: 'dashed', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: true },
     { id: 'p-4x6', name: 'Ảnh thẻ 4×6 cm', desc: '40×60 mm chuẩn hộ chiếu + khung căn mặt', slotWidthMm: 40, slotHeightMm: 60, paperId: 'A4', orientation: 'portrait', marginMm: 6, gapMm: 3, autoRotate: false, cutMarks: 'dashed', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: true },
     { id: 'p-2x3', name: 'Ảnh thẻ 2×3 cm', desc: '20×30 mm nhỏ gọn + khung căn mặt', slotWidthMm: 20, slotHeightMm: 30, paperId: 'A4', orientation: 'portrait', marginMm: 6, gapMm: 2.5, autoRotate: false, cutMarks: 'dashed', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: true },
@@ -91,6 +91,9 @@
     swapSourceSlotIndex: null,
     pickerTargetSlotIndex: null,
     viewScale: 1,
+    autoFillOnDrop: true,
+    autoOrientPhoto: true,
+    autoBrightOnDrop: true,
     historyPast: [],
     historyFuture: []
   };
@@ -601,24 +604,173 @@
     }
   }
 
+  // ===== Smart Auto-Brightness & Auto-Orient Helpers =====
+  function analyzePhotoBrightness(img) {
+    try {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, 64, 64);
+      const data = ctx.getImageData(0, 0, 64, 64).data;
+      let sum = 0;
+      const pixels = data.length / 4;
+      for (let i = 0; i < data.length; i += 4) {
+        sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      }
+      const mean = sum / pixels;
+      if (mean < 80) return { brightness: 126, contrast: 105, saturation: 106, mean: Math.round(mean) };
+      if (mean < 110) return { brightness: 118, contrast: 103, saturation: 105, mean: Math.round(mean) };
+      if (mean < 140) return { brightness: 112, contrast: 102, saturation: 104, mean: Math.round(mean) };
+      if (mean < 170) return { brightness: 107, contrast: 101, saturation: 103, mean: Math.round(mean) };
+      return { brightness: 102, contrast: 100, saturation: 102, mean: Math.round(mean) };
+    } catch {
+      return { brightness: 108, contrast: 102, saturation: 103, mean: 128 };
+    }
+  }
+
+  function buildSmartSlotEdit(photo, layout, existingEdit) {
+    const base = { ...DEFAULT_EDIT, ...(existingEdit || {}) };
+    if (photo && state.autoOrientPhoto && layout && layout.slotWidthMm !== layout.slotHeightMm) {
+      const photoLandscape = photo.width > photo.height;
+      const slotLandscape = layout.slotWidthMm > layout.slotHeightMm;
+      base.rotation = photoLandscape !== slotLandscape ? 90 : 0;
+    }
+    if (photo && state.autoBrightOnDrop && photo.autoEnhance && !existingEdit) {
+      base.brightness = photo.autoEnhance.brightness;
+      base.contrast = photo.autoEnhance.contrast;
+      base.saturation = photo.autoEnhance.saturation;
+    }
+    return base;
+  }
+
+  function autoPlacePhotosIntoEmptySlots(newPhotos) {
+    if (!newPhotos || !newPhotos.length) return;
+    const layout = computeLayout(state.config);
+    const perPage = Math.max(1, layout.count);
+    let pIdx = state.activePageIndex;
+    let sIdx = 0;
+
+    // Find first empty slot starting from active page
+    while (pIdx < state.pages.length) {
+      let found = false;
+      for (let i = 0; i < perPage; i++) {
+        if (!state.pages[pIdx].slots[i]) {
+          sIdx = i;
+          found = true;
+          break;
+        }
+      }
+      if (found) break;
+      pIdx++;
+      sIdx = 0;
+    }
+
+    for (const photo of newPhotos) {
+      while (pIdx >= state.pages.length) {
+        state.pages.push({ id: uid('page'), slots: {} });
+      }
+      while (state.pages[pIdx].slots[sIdx]) {
+        sIdx++;
+        if (sIdx >= perPage) {
+          sIdx = 0;
+          pIdx++;
+          while (pIdx >= state.pages.length) {
+            state.pages.push({ id: uid('page'), slots: {} });
+          }
+        }
+      }
+      state.pages[pIdx].slots[sIdx] = {
+        photoId: photo.id,
+        edit: buildSmartSlotEdit(photo, layout)
+      };
+      sIdx++;
+      if (sIdx >= perPage) {
+        sIdx = 0;
+        pIdx++;
+      }
+    }
+  }
+
+  function reflowAllPlacedPhotos() {
+    const layout = computeLayout(state.config);
+    const perPage = Math.max(1, layout.count);
+    // Gather all currently placed items in page/slot order
+    const placed = [];
+    state.pages.forEach((pg) => {
+      const keys = Object.keys(pg.slots)
+        .map(Number)
+        .sort((a, b) => a - b);
+      keys.forEach((k) => {
+        if (pg.slots[k] && pg.slots[k].photoId) {
+          placed.push(pg.slots[k]);
+        }
+      });
+    });
+    if (!placed.length) return;
+
+    const neededPages = Math.max(1, Math.ceil(placed.length / perPage));
+    const nextPages = [];
+    for (let p = 0; p < neededPages; p++) {
+      const slots = {};
+      for (let s = 0; s < perPage; s++) {
+        const idx = p * perPage + s;
+        if (idx < placed.length) {
+          const item = placed[idx];
+          const photo = getPhotoById(item.photoId);
+          slots[s] = {
+            photoId: item.photoId,
+            edit: buildSmartSlotEdit(photo, layout, item.edit)
+          };
+        }
+      }
+      nextPages.push({ id: uid('page'), slots });
+    }
+    state.pages = nextPages;
+    state.activePageIndex = Math.min(state.activePageIndex, nextPages.length - 1);
+    state.selectedSlotIndex = null;
+  }
+
   // ===== File Upload & Tap-to-Fill =====
   function readImageFile(file) {
     return new Promise((resolve) => {
       const url = URL.createObjectURL(file);
       const img = new Image();
-      img.onload = () => resolve({ id: uid('photo'), name: file.name, url, width: img.naturalWidth, height: img.naturalHeight });
+      img.onload = () => {
+        const autoEnhance = analyzePhotoBrightness(img);
+        resolve({
+          id: uid('photo'),
+          name: file.name,
+          url,
+          width: img.naturalWidth,
+          height: img.naturalHeight,
+          autoEnhance
+        });
+      };
       img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
       img.src = url;
     });
   }
 
-  async function addFiles(fileList) {
+  async function addFiles(fileList, options = {}) {
     const imgs = Array.from(fileList || []).filter((f) => f.type.startsWith('image/'));
     if (!imgs.length) return [];
     const loaded = (await Promise.all(imgs.map(readImageFile))).filter(Boolean);
     state.photos.push(...loaded);
-    showToast(`Đã thêm ${loaded.length} ảnh vào khay`);
-    renderPhotoTray();
+
+    const shouldAutoFill = options.autoFill !== undefined ? options.autoFill : state.autoFillOnDrop;
+    if (shouldAutoFill) {
+      pushHistory();
+      autoPlacePhotosIntoEmptySlots(loaded);
+      const layout = computeLayout(state.config);
+      showToast(
+        `Đã tự dàn ${loaded.length} ảnh (${state.config.slotWidthMm}×${state.config.slotHeightMm} mm • ${layout.count} ảnh/A4)${state.autoBrightOnDrop ? ' & cân sáng' : ''}`
+      );
+      renderAll();
+    } else {
+      showToast(`Đã thêm ${loaded.length} ảnh vào khay`);
+      renderPhotoTray();
+    }
     return loaded;
   }
 
@@ -690,6 +842,20 @@
     document.getElementById('inpFrameMm').value = cfg.frameMm;
     document.getElementById('rngCornerMm').value = cfg.cornerRadiusMm || 0;
     document.getElementById('valCornerMm').textContent = `${cfg.cornerRadiusMm || 0} mm`;
+
+    // Sync Quick A4 Size Pills
+    document.getElementById('btnQuick6x9').classList.toggle(
+      'active',
+      cfg.paperId === 'A4' && cfg.slotWidthMm === 60 && cfg.slotHeightMm === 90
+    );
+    document.getElementById('btnQuick7x10').classList.toggle(
+      'active',
+      cfg.paperId === 'A4' && cfg.slotWidthMm === 70 && cfg.slotHeightMm === 100
+    );
+    document.getElementById('btnQuickPhotocard').classList.toggle(
+      'active',
+      cfg.paperId === 'A4' && cfg.slotWidthMm === 55 && cfg.slotHeightMm === 85
+    );
   }
 
   function renderPresets() {
@@ -1016,13 +1182,14 @@
         const pid = e.dataTransfer.getData('text/photo-id');
         if (pid) {
           pushHistory();
-          activePage.slots[slot.index] = { photoId: pid, edit: { ...DEFAULT_EDIT } };
+          const phObj = getPhotoById(pid);
+          activePage.slots[slot.index] = { photoId: pid, edit: buildSmartSlotEdit(phObj, layout) };
           state.selectedSlotIndex = slot.index;
           renderWorkspace();
           renderEditor();
           return;
         }
-        const loaded = await addFiles(e.dataTransfer.files);
+        const loaded = await addFiles(e.dataTransfer.files, { autoFill: false });
         if (loaded.length) {
           pushHistory();
           const perPage = Math.max(1, layout.count);
@@ -1030,11 +1197,12 @@
           let sIdx = slot.index;
           for (const item of loaded) {
             while (pIdx >= state.pages.length) state.pages.push({ id: uid('page'), slots: {} });
-            state.pages[pIdx].slots[sIdx] = { photoId: item.id, edit: { ...DEFAULT_EDIT } };
+            state.pages[pIdx].slots[sIdx] = { photoId: item.id, edit: buildSmartSlotEdit(item, layout) };
             sIdx++;
             if (sIdx >= perPage) { sIdx = 0; pIdx++; }
           }
           state.selectedSlotIndex = slot.index;
+          showToast(`Đã dàn ${loaded.length} ảnh${state.autoBrightOnDrop ? ' & tự cân sáng' : ''}`);
           renderAll();
         }
       };
@@ -1433,13 +1601,121 @@
       state.viewScale = Math.min(2, Number((state.viewScale + 0.15).toFixed(2)));
       renderWorkspace();
     };
-    document.getElementById('workspaceStage').onclick = (e) => {
+    const stage = document.getElementById('workspaceStage');
+    stage.onclick = (e) => {
       if (e.target.id === 'workspaceStage') {
         state.selectedSlotIndex = null;
         state.swapSourceSlotIndex = null;
         renderWorkspace();
         renderEditor();
       }
+    };
+
+    // Global Drag & Drop batch onto entire workspace stage!
+    stage.ondragover = (e) => {
+      e.preventDefault();
+      stage.classList.add('stage-drag-over');
+    };
+    stage.ondragleave = (e) => {
+      if (e.target === stage) stage.classList.remove('stage-drag-over');
+    };
+    stage.ondrop = async (e) => {
+      e.preventDefault();
+      stage.classList.remove('stage-drag-over');
+      if (e.dataTransfer.files && e.dataTransfer.files.length) {
+        await addFiles(e.dataTransfer.files, { autoFill: true });
+      }
+    };
+
+    // Quick Batch Bar: A4 6x9 / 7x10 / Photocard + Auto-Bright All + Global Bright Slider
+    function applyQuickA4Mode(slotW, slotH, margin, gap, cornerMm, label) {
+      pushHistory();
+      Object.assign(state.config, {
+        paperId: 'A4',
+        orientation: 'portrait',
+        slotWidthMm: slotW,
+        slotHeightMm: slotH,
+        marginMm: margin,
+        gapMm: gap,
+        autoRotate: true,
+        borderless: false,
+        cornerRadiusMm: cornerMm,
+        showFaceGuide: false
+      });
+      reflowAllPlacedPhotos();
+      const layout = computeLayout(state.config);
+      showToast(`Đã chuyển sang ${label} (${layout.count} ảnh/tờ A4)`);
+      renderAll();
+    }
+
+    document.getElementById('btnQuick6x9').onclick = () =>
+      applyQuickA4Mode(60, 90, 5, 3, 0, 'A4 • 6×9 cm');
+    document.getElementById('btnQuick7x10').onclick = () =>
+      applyQuickA4Mode(70, 100, 3, 2, 0, 'A4 • 7×10 cm');
+    document.getElementById('btnQuickPhotocard').onclick = () =>
+      applyQuickA4Mode(55, 85, 5, 3, 3, 'A4 • Photocard 5.5×8.5 cm');
+
+    document.getElementById('btnAutoBrightAll').onclick = () => {
+      let count = 0;
+      pushHistory();
+      state.pages.forEach((pg) => {
+        Object.keys(pg.slots).forEach((k) => {
+          const item = pg.slots[k];
+          const photo = item ? getPhotoById(item.photoId) : null;
+          if (photo && photo.autoEnhance) {
+            item.edit = {
+              ...DEFAULT_EDIT,
+              ...(item.edit || {}),
+              brightness: photo.autoEnhance.brightness,
+              contrast: photo.autoEnhance.contrast,
+              saturation: photo.autoEnhance.saturation,
+              filterPreset: 'custom'
+            };
+            count++;
+          }
+        });
+      });
+      if (count === 0) {
+        showToast('Hãy thả ảnh vào trước để tự cân sáng nhé!');
+      } else {
+        showToast(`☀️ Đã tự động cân sáng thông minh cho ${count} ảnh!`);
+        renderWorkspace();
+        renderEditor();
+      }
+    };
+
+    const rngGlobalBright = document.getElementById('rngGlobalBright');
+    const valGlobalBright = document.getElementById('valGlobalBright');
+    rngGlobalBright.oninput = (e) => {
+      const val = Number(e.target.value);
+      valGlobalBright.textContent = `${val}%`;
+      state.pages.forEach((pg) => {
+        Object.keys(pg.slots).forEach((k) => {
+          const item = pg.slots[k];
+          if (item) {
+            item.edit = {
+              ...DEFAULT_EDIT,
+              ...(item.edit || {}),
+              brightness: val,
+              filterPreset: 'custom'
+            };
+          }
+        });
+      });
+      renderWorkspace();
+      renderEditor();
+    };
+
+    document.getElementById('chkAutoFillOnDrop').onchange = (e) => {
+      state.autoFillOnDrop = e.target.checked;
+    };
+    document.getElementById('chkAutoOrientPhoto').onchange = (e) => {
+      state.autoOrientPhoto = e.target.checked;
+      reflowAllPlacedPhotos();
+      renderWorkspace();
+    };
+    document.getElementById('chkAutoBrightOnDrop').onchange = (e) => {
+      state.autoBrightOnDrop = e.target.checked;
     };
 
     // Photo Tray upload & Tap-to-fill picker
@@ -1460,12 +1736,13 @@
       if (e.target.id === 'slotPickerModal') document.getElementById('slotPickerModal').style.display = 'none';
     };
     inpSingle.onchange = async (e) => {
-      const loaded = await addFiles(e.target.files);
+      const loaded = await addFiles(e.target.files, { autoFill: false });
       if (loaded.length && state.pickerTargetSlotIndex !== null) {
         pushHistory();
+        const layout = computeLayout(state.config);
         state.pages[state.activePageIndex].slots[state.pickerTargetSlotIndex] = {
           photoId: loaded[0].id,
-          edit: { ...DEFAULT_EDIT }
+          edit: buildSmartSlotEdit(loaded[0], layout)
         };
         state.selectedSlotIndex = state.pickerTargetSlotIndex;
         renderWorkspace();
@@ -1475,7 +1752,8 @@
     };
 
     document.getElementById('btnBatchFill').onclick = () => {
-      const perPage = computeLayout(state.config).count;
+      const layout = computeLayout(state.config);
+      const perPage = layout.count;
       if (!state.photos.length || !perPage) return;
       pushHistory();
       const needed = Math.ceil(state.photos.length / perPage);
@@ -1484,14 +1762,19 @@
         const slots = {};
         for (let s = 0; s < perPage; s++) {
           const idx = p * perPage + s;
-          if (idx < state.photos.length) slots[s] = { photoId: state.photos[idx].id, edit: { ...DEFAULT_EDIT } };
+          if (idx < state.photos.length) {
+            slots[s] = {
+              photoId: state.photos[idx].id,
+              edit: buildSmartSlotEdit(state.photos[idx], layout)
+            };
+          }
         }
         nextPages.push({ id: uid('page'), slots });
       }
       state.pages = nextPages;
       state.activePageIndex = 0;
       state.selectedSlotIndex = 0;
-      showToast(`Đã dàn ${state.photos.length} ảnh sang ${needed} trang`);
+      showToast(`Đã dàn ${state.photos.length} ảnh sang ${needed} trang${state.autoBrightOnDrop ? ' & tự cân sáng' : ''}`);
       renderAll();
     };
 

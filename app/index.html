@@ -236,6 +236,27 @@
             </div>
           </div>
 
+          <!-- Quick Batch Bar: 6x9 / 7x10 A4 + Auto-Brightness -->
+          <div class="quick-batch-bar">
+            <div class="quick-size-group">
+              <span class="quick-label">⚡ Dàn nhanh A4:</span>
+              <button type="button" id="btnQuick6x9" class="quick-pill active" title="A4 xếp 9 ảnh 60×90 mm">6×9 cm (9 ảnh)</button>
+              <button type="button" id="btnQuick7x10" class="quick-pill" title="A4 xếp 8 ảnh 70×100 mm tối ưu">7×10 cm (8 ảnh)</button>
+              <button type="button" id="btnQuickPhotocard" class="quick-pill hide-sm" title="A4 xếp 9 Photocard 55×85 mm bo góc">Card 5.5×8.5</button>
+            </div>
+
+            <div class="quick-enhance-group">
+              <button type="button" id="btnAutoBrightAll" class="btn btn-primary btn-xs" title="Phân tích từng ảnh và tự động tăng sáng thông minh chống tối khi in">
+                ☀️ Tự cân sáng tất cả
+              </button>
+              <label class="quick-bright-slider" title="Tăng/giảm độ sáng đồng loạt cho tất cả ảnh trên mọi trang">
+                <span>Sáng cả bộ:</span>
+                <input id="rngGlobalBright" type="range" min="80" max="145" step="1" value="108" />
+                <span id="valGlobalBright">108%</span>
+              </label>
+            </div>
+          </div>
+
           <!-- Swap Mode Banner -->
           <div id="swapBanner" class="swap-banner" style="display:none">
             <span>⇄ Đang chọn đổi chỗ <strong>ô #<span id="swapSourceNum">1</span></strong> — Bấm vào một ô khác để hoán đổi</span>
@@ -266,8 +287,23 @@
               </div>
 
               <div id="trayActions" class="btn-row-2" style="margin-top:10px;display:none">
-                <button id="btnBatchFill" class="btn btn-secondary btn-xs" title="Điền tự động toàn bộ ảnh sang nhiều trang">Điền hàng loạt</button>
+                <button id="btnBatchFill" class="btn btn-secondary btn-xs" title="Điền tự động toàn bộ ảnh sang nhiều trang">Dàn lại hàng loạt</button>
                 <button id="btnClearPage" class="btn btn-ghost btn-xs" title="Xóa trống trang hiện tại">Dọn trang này</button>
+              </div>
+
+              <div class="auto-batch-options">
+                <label class="toggle-row">
+                  <input id="chkAutoFillOnDrop" type="checkbox" checked />
+                  <span>Thả ảnh vào tự dàn ngay lên A4</span>
+                </label>
+                <label class="toggle-row">
+                  <input id="chkAutoOrientPhoto" type="checkbox" checked />
+                  <span>Tự xoay ảnh khớp chiều khung 6×9 / 7×10</span>
+                </label>
+                <label class="toggle-row">
+                  <input id="chkAutoBrightOnDrop" type="checkbox" checked />
+                  <span>Tự cân sáng chuẩn in cho từng ảnh</span>
+                </label>
               </div>
 
               <div id="uploadDropzone" class="upload-dropzone">
