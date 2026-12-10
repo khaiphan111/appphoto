@@ -30,14 +30,15 @@
     { id: 'p-photocard', name: '💜 Photocard Kpop / Idol (55×85 mm)', desc: 'Bo góc 3 mm chuẩn card album', slotWidthMm: 55, slotHeightMm: 85, paperId: 'A4', orientation: 'portrait', marginMm: 5, gapMm: 3, autoRotate: true, cutMarks: 'corners', frameStyle: 'none', frameColor: '#ffffff', cornerRadiusMm: 3, showFaceGuide: false },
     { id: 'p-instax-mini', name: '🌸 Instax Mini (54×86 mm)', desc: 'Viền Polaroid hồng/trắng siêu xinh', slotWidthMm: 54, slotHeightMm: 86, paperId: 'A4', orientation: 'portrait', marginMm: 5, gapMm: 3, autoRotate: true, cutMarks: 'corners', frameStyle: 'polaroid', frameColor: '#ffffff', showFaceGuide: false },
     { id: 'p-instax-sq', name: '✨ Instax Vuông (62×62 mm)', desc: 'Khung vuông Polaroid lưu kỷ niệm', slotWidthMm: 62, slotHeightMm: 62, paperId: 'A4', orientation: 'portrait', marginMm: 5, gapMm: 3, autoRotate: true, cutMarks: 'corners', frameStyle: 'polaroid', frameColor: '#fff6e9', showFaceGuide: false },
-    { id: 'p-60x90', name: 'Ảnh 60×90 mm (Ảnh ví)', desc: 'Khung 6×9 cm phổ biến', slotWidthMm: 60, slotHeightMm: 90, paperId: 'A4', orientation: 'portrait', marginMm: 5, gapMm: 3, autoRotate: true, cutMarks: 'corners', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false },
-    { id: 'p-70x100', name: 'Ảnh 70×100 mm', desc: 'Khung 7×10 cm tối ưu xếp nhiều ảnh/tờ', slotWidthMm: 70, slotHeightMm: 100, paperId: 'A4', orientation: 'portrait', marginMm: 3, gapMm: 2, autoRotate: true, cutMarks: 'corners', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false },
+    { id: 'p-60x90', name: 'Ảnh 60×90 mm (Ảnh ví)', desc: 'Khung 6×9 cm phổ biến — 9 ảnh/A4', slotWidthMm: 60, slotHeightMm: 90, paperId: 'A4', orientation: 'portrait', marginMm: 5, gapMm: 3, autoRotate: true, cutMarks: 'solid', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false },
+    { id: 'p-70x100', name: 'Ảnh 70×100 mm (8 ảnh/A4)', desc: 'Khung 7×10 cm tối ưu xếp đủ 8 ảnh/tờ A4', slotWidthMm: 70, slotHeightMm: 100, paperId: 'A4', orientation: 'portrait', marginMm: 3, gapMm: 2, autoRotate: true, cutMarks: 'solid', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false },
     { id: 'p-3x4', name: 'Ảnh thẻ 3×4 cm', desc: '30×40 mm chuẩn hồ sơ + khung căn mặt', slotWidthMm: 30, slotHeightMm: 40, paperId: 'A4', orientation: 'portrait', marginMm: 6, gapMm: 3, autoRotate: false, cutMarks: 'dashed', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: true },
     { id: 'p-4x6', name: 'Ảnh thẻ 4×6 cm', desc: '40×60 mm chuẩn hộ chiếu + khung căn mặt', slotWidthMm: 40, slotHeightMm: 60, paperId: 'A4', orientation: 'portrait', marginMm: 6, gapMm: 3, autoRotate: false, cutMarks: 'dashed', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: true },
     { id: 'p-2x3', name: 'Ảnh thẻ 2×3 cm', desc: '20×30 mm nhỏ gọn + khung căn mặt', slotWidthMm: 20, slotHeightMm: 30, paperId: 'A4', orientation: 'portrait', marginMm: 6, gapMm: 2.5, autoRotate: false, cutMarks: 'dashed', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: true },
-    { id: 'p-9x13', name: 'Ảnh 9×13 cm (3R)', desc: '90×130 mm lưu album', slotWidthMm: 90, slotHeightMm: 130, paperId: 'A4', orientation: 'portrait', marginMm: 6, gapMm: 4, autoRotate: true, cutMarks: 'corners', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false },
-    { id: 'p-10x15', name: 'Ảnh 10×15 cm (4R)', desc: '100×150 mm khung ngang', slotWidthMm: 100, slotHeightMm: 150, paperId: 'A4', orientation: 'landscape', marginMm: 5, gapMm: 4, autoRotate: true, cutMarks: 'corners', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false },
-    { id: 'p-13x18', name: 'Ảnh 13×18 cm (5R)', desc: '130×180 mm khung để bàn', slotWidthMm: 130, slotHeightMm: 180, paperId: 'A4', orientation: 'portrait', marginMm: 8, gapMm: 4, autoRotate: true, cutMarks: 'corners', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false }
+    { id: 'p-9x13', name: 'Ảnh 9×13 cm (3R)', desc: '90×130 mm lưu album — 4 ảnh/A4', slotWidthMm: 90, slotHeightMm: 130, paperId: 'A4', orientation: 'portrait', marginMm: 6, gapMm: 4, autoRotate: true, cutMarks: 'solid', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false },
+    { id: 'p-10x15', name: 'Ảnh 10×15 cm (4R)', desc: '100×150 mm — 2 ảnh/A4', slotWidthMm: 100, slotHeightMm: 150, paperId: 'A4', orientation: 'landscape', marginMm: 5, gapMm: 4, autoRotate: true, cutMarks: 'solid', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false },
+    { id: 'p-13x18', name: 'Ảnh 13×18 cm (5R)', desc: '130×180 mm khung để bàn — 2 ảnh/A4', slotWidthMm: 130, slotHeightMm: 180, paperId: 'A4', orientation: 'portrait', marginMm: 8, gapMm: 4, autoRotate: true, cutMarks: 'solid', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false },
+    { id: 'p-15x20', name: 'Ảnh 15×20 cm', desc: '150×200 mm khung lớn — 1 ảnh/A4', slotWidthMm: 150, slotHeightMm: 200, paperId: 'A4', orientation: 'portrait', marginMm: 5, gapMm: 4, autoRotate: true, cutMarks: 'solid', frameStyle: 'none', frameColor: '#ffffff', showFaceGuide: false }
   ];
 
   const FILTER_PRESETS = {
@@ -148,8 +149,15 @@
     }
   ];
 
+  // 'fit' = whole photo always visible inside the frame (never cropped) | 'fill' = crop photo to fill the frame
+  const DEFAULT_FIT_MODE = 'fit';
+
+  // Cut lines must stay readable on paper so photos can be cut along them
+  const CUT_LINE_COLOR = '#1f2937';
+  const CUT_LINE_MM = 0.35;
+
   const DEFAULT_EDIT = {
-    fitMode: 'fill',
+    fitMode: DEFAULT_FIT_MODE,
     zoom: 1,
     offsetX: 0,
     offsetY: 0,
@@ -186,7 +194,7 @@
       marginMm: 5,
       gapMm: 3,
       autoRotate: true,
-      cutMarks: 'corners',
+      cutMarks: 'solid',
       frameStyle: 'none', // 'none' | 'white' | 'polaroid'
       frameColor: '#ffffff',
       frameMm: 3,
@@ -377,6 +385,7 @@
       rotated: chosen.rotated,
       slotWidthMm: chosen.slotW,
       slotHeightMm: chosen.slotH,
+      gapMm: gap,
       slots
     };
   }
@@ -389,7 +398,7 @@
     const zoom = Math.max(0.2, edit.zoom || 1);
     let usedW = srcW;
     let usedH = srcH;
-    if ((edit.fitMode || 'fill') === 'fill') {
+    if ((edit.fitMode || DEFAULT_FIT_MODE) === 'fill') {
       const srcAsp = srcW / srcH;
       const slotAsp = imgBoxWmm / imgBoxHmm;
       if (srcAsp > slotAsp) usedW = srcH * slotAsp;
@@ -455,6 +464,28 @@
   }
 
   // ===== High-DPI Canvas Renderer, Pure-JS PDF, JPG/PNG & Direct Print =====
+  // Size + position of the photo inside an imgW × imgH image area, in the area's own units (mm or px).
+  // Shared by the print/PDF canvas and the on-screen preview so both always show the exact same framing.
+  function computePhotoBox(imgW, imgH, areaW, areaH, edit) {
+    const rot90 = (edit.rotation || 0) % 180 !== 0;
+    // A 90° turn swaps the usable area
+    const boxW = rot90 ? areaH : areaW;
+    const boxH = rot90 ? areaW : areaH;
+    const imgAsp = imgW / imgH;
+    const boxAsp = boxW / boxH;
+    let dW, dH;
+    if (edit.fitMode === 'fill') {
+      // Cover: scale until the area is fully covered, sides overflowing get cropped
+      if (imgAsp > boxAsp) { dH = boxH; dW = boxH * imgAsp; }
+      else { dW = boxW; dH = boxW / imgAsp; }
+    } else {
+      // Contain: scale until the whole photo fits, nothing is cropped
+      if (imgAsp > boxAsp) { dW = boxW; dH = boxW / imgAsp; }
+      else { dH = boxH; dW = boxH * imgAsp; }
+    }
+    const zoom = edit.zoom || 1;
+    return { drawW: dW * zoom, drawH: dH * zoom };
+  }
   function traceRoundedRect(ctx, x, y, w, h, r) {
     const rad = Math.max(0, Math.min(r, w / 2, h / 2));
     ctx.beginPath();
@@ -563,22 +594,8 @@
         if (edit.rotation) ctx.rotate((edit.rotation * Math.PI) / 180);
         ctx.scale(edit.flipH ? -1 : 1, edit.flipV ? -1 : 1);
 
-        const rot90 = (edit.rotation || 0) % 180 !== 0;
-        const tW = rot90 ? ih : iw;
-        const tH = rot90 ? iw : ih;
-        const imgAsp = (img.naturalWidth || img.width) / (img.naturalHeight || img.height);
-        const boxAsp = tW / tH;
-        let dW, dH;
-        if (edit.fitMode === 'fit') {
-          if (imgAsp > boxAsp) { dW = tW; dH = tW / imgAsp; }
-          else { dH = tH; dW = tH * imgAsp; }
-        } else {
-          if (imgAsp > boxAsp) { dH = tH; dW = tH * imgAsp; }
-          else { dW = tW; dH = tW / imgAsp; }
-        }
-        dW *= edit.zoom || 1;
-        dH *= edit.zoom || 1;
-        ctx.drawImage(img, -dW / 2, -dH / 2, dW, dH);
+        const box = computePhotoBox(img.naturalWidth || img.width, img.naturalHeight || img.height, iw, ih, edit);
+        ctx.drawImage(img, -box.drawW / 2, -box.drawH / 2, box.drawW, box.drawH);
         ctx.restore();
 
         // Polaroid caption in bottom border
@@ -622,7 +639,7 @@
       }
 
       if (cfg.cutMarks && cfg.cutMarks !== 'none') {
-        drawCutMarks(ctx, x, y, w, h, pxPerMm, cfg.cutMarks);
+        drawCutMarks(ctx, x, y, w, h, pxPerMm, cfg.cutMarks, layout.gapMm);
       }
     }
     return { canvas, layout };
@@ -722,16 +739,19 @@
     return e;
   }
 
-  function drawCutMarks(ctx, x, y, w, h, pxPerMm, style) {
+  function drawCutMarks(ctx, x, y, w, h, pxPerMm, style, gapMm) {
     ctx.save();
-    ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = Math.max(1, 0.18 * pxPerMm);
-    if (style === 'dashed') {
-      ctx.setLineDash([1.5 * pxPerMm, 1.5 * pxPerMm]);
+    ctx.strokeStyle = CUT_LINE_COLOR;
+    ctx.lineWidth = Math.max(1, CUT_LINE_MM * pxPerMm);
+    if (style === 'solid') {
+      ctx.strokeRect(x, y, w, h);
+    } else if (style === 'dashed') {
+      ctx.setLineDash([2.5 * pxPerMm, 1.5 * pxPerMm]);
       ctx.strokeRect(x, y, w, h);
     } else if (style === 'corners') {
-      const len = 2.5 * pxPerMm;
-      const off = 0.6 * pxPerMm;
+      // Corner marks grow with the gap but never run into the neighbouring photo
+      const off = Math.min(1, Math.max(0.2, gapMm * 0.3));
+      const len = Math.max(0.6, Math.min(4, gapMm - off - 0.3));
       ctx.beginPath();
       ctx.moveTo(x - off - len, y); ctx.lineTo(x - off, y);
       ctx.moveTo(x, y - off - len); ctx.lineTo(x, y - off);
@@ -1342,6 +1362,20 @@
     return photo.url;
   }
 
+  function getPortraitFramingOffset(photo, layout, rotation) {
+    const none = { offsetX: 0, offsetY: 0 };
+    if (!photo || photo.height <= photo.width) return none;
+    const slotLong = Math.max(layout.slotWidthMm, layout.slotHeightMm);
+    const slotShort = Math.min(layout.slotWidthMm, layout.slotHeightMm);
+    const photoRatio = photo.height / photo.width;
+    const slotRatio = slotLong / slotShort;
+    if (photoRatio <= slotRatio * 1.06) return none;
+    const excess = (photoRatio / slotRatio - 1) / 2;
+    const safeShift = Number(Math.min(0.14, excess * 0.55).toFixed(3));
+    const rot90 = (rotation || 0) % 180 !== 0;
+    return rot90 ? { offsetX: -safeShift, offsetY: 0 } : { offsetX: 0, offsetY: safeShift };
+  }
+
   function buildSmartSlotEdit(photo, layout, existingEdit) {
     const base = { ...DEFAULT_EDIT, ...(existingEdit || {}) };
     if (photo && state.autoOrientPhoto && layout && layout.slotWidthMm !== layout.slotHeightMm) {
@@ -1350,24 +1384,10 @@
       base.rotation = photoLandscape !== slotLandscape ? 90 : 0;
     }
 
-    // Smart Portrait Framing: preserve head/face on tall portrait photos (e.g. 9:16 -> 6x9 / 7x10)
-    if (photo && !existingEdit && base.fitMode === 'fill' && photo.height > photo.width) {
-      const rot90 = (base.rotation || 0) % 180 !== 0;
-      const slotLong = Math.max(layout.slotWidthMm, layout.slotHeightMm);
-      const slotShort = Math.min(layout.slotWidthMm, layout.slotHeightMm);
-      const photoRatio = photo.height / photo.width;
-      const slotRatio = slotLong / slotShort;
-      if (photoRatio > slotRatio * 1.06) {
-        const excess = (photoRatio / slotRatio - 1) / 2;
-        const safeShift = Number(Math.min(0.14, excess * 0.55).toFixed(3));
-        if (rot90) {
-          base.offsetX = -safeShift;
-          base.offsetY = 0;
-        } else {
-          base.offsetX = 0;
-          base.offsetY = safeShift;
-        }
-      }
+    // Smart Portrait Framing only matters when the photo gets cropped ('fill'),
+    // and only on fresh placements so manual pans are kept
+    if (photo && !existingEdit && base.fitMode === 'fill') {
+      Object.assign(base, getPortraitFramingOffset(photo, layout, base.rotation));
     }
     return base;
   }
@@ -1662,7 +1682,10 @@
       btn.innerHTML = `<img src="${p.url}" alt="${escapeHtml(p.name)}" />`;
       btn.onclick = () => {
         pushHistory();
-        state.pages[state.activePageIndex].slots[slotIndex] = { photoId: p.id, edit: { ...DEFAULT_EDIT } };
+        state.pages[state.activePageIndex].slots[slotIndex] = {
+          photoId: p.id,
+          edit: buildSmartSlotEdit(p, computeLayout(state.config))
+        };
         state.selectedSlotIndex = slotIndex;
         document.getElementById('slotPickerModal').style.display = 'none';
         renderWorkspace();
@@ -1716,6 +1739,7 @@
     document.getElementById('rngCornerMm').value = cfg.cornerRadiusMm || 0;
     document.getElementById('valCornerMm').textContent = `${cfg.cornerRadiusMm || 0} mm`;
 
+<<<<<<< HEAD
     // Sync Quick A4 Size Pills — so sánh theo kích thước KHUNG THỰC TẾ
     // (layout sau tự xoay), không theo số ghi trong config. Vd mẫu Kpop ghi
     // 55×85 nhưng autoRotate xếp thành ô 85×55 (2 cột × 5 hàng): pill
@@ -1730,6 +1754,33 @@
     document.getElementById('btnQuick6x9').classList.toggle('active', effIs(60, 90));
     document.getElementById('btnQuick7x10').classList.toggle('active', effIs(70, 100));
     document.getElementById('btnQuickPhotocard').classList.toggle('active', effIs(55, 85));
+=======
+    // Sync Quick A4 Size Pills
+    document.getElementById('btnQuick6x9').classList.toggle(
+      'active',
+      cfg.paperId === 'A4' && cfg.slotWidthMm === 60 && cfg.slotHeightMm === 90
+    );
+    document.getElementById('btnQuick7x10').classList.toggle(
+      'active',
+      cfg.paperId === 'A4' && cfg.slotWidthMm === 70 && cfg.slotHeightMm === 100
+    );
+    document.getElementById('btnQuickPhotocard').classList.toggle(
+      'active',
+      cfg.paperId === 'A4' && cfg.slotWidthMm === 55 && cfg.slotHeightMm === 85
+    );
+    document.getElementById('btnQuick10x15').classList.toggle(
+      'active',
+      cfg.paperId === 'A4' && cfg.slotWidthMm === 100 && cfg.slotHeightMm === 150
+    );
+    document.getElementById('btnQuick13x18').classList.toggle(
+      'active',
+      cfg.paperId === 'A4' && cfg.slotWidthMm === 130 && cfg.slotHeightMm === 180
+    );
+    document.getElementById('btnQuick15x20').classList.toggle(
+      'active',
+      cfg.paperId === 'A4' && cfg.slotWidthMm === 150 && cfg.slotHeightMm === 200
+    );
+>>>>>>> e0c6eca (Keep photos uncropped by default, add delete-all button, bolder cut lines, add 10x15/13x18/15x20 sizes)
 
     // Sync 5 Auto-Beauty Style Pills
     document.querySelectorAll('#autoStyleGroup .style-pill').forEach((btn) => {
@@ -2013,6 +2064,13 @@
     return svg;
   }
 
+  // Position the preview photo box exactly like the canvas renderer does (area centre, then rotate, then flip)
+  function applyPhotoTransform(imgBox, edit, areaWpx, areaHpx) {
+    imgBox.style.transform =
+      `translate(-50%, -50%) translate(${(edit.offsetX || 0) * areaWpx}px, ${(edit.offsetY || 0) * areaHpx}px) ` +
+      `rotate(${edit.rotation || 0}deg) scale(${edit.flipH ? -1 : 1}, ${edit.flipV ? -1 : 1})`;
+  }
+
   function renderWorkspace() {
     const layout = computeLayout(state.config);
     document.getElementById('summaryCount').textContent = `${layout.count} ảnh`;
@@ -2082,6 +2140,12 @@
         el.style.borderRadius = `${cornerPx}px`;
       }
 
+      // Image area = slot minus frame insets (same numbers the canvas renderer draws with)
+      const imgAreaWmm = slot.widthMm - insets.left - insets.right;
+      const imgAreaHmm = slot.heightMm - insets.top - insets.bottom;
+      const imgAreaWpx = imgAreaWmm * pxPerMm;
+      const imgAreaHpx = imgAreaHmm * pxPerMm;
+
       if (photo) {
         const frameBox = document.createElement('div');
         frameBox.className = 'slot-frame-box';
@@ -2100,14 +2164,19 @@
         if (cornerPx > 0) {
           clip.style.borderRadius = state.config.frameStyle === 'none' ? `${cornerPx}px` : `${Math.max(0, cornerPx * 0.5)}px`;
         }
+        const imgBox = document.createElement('div');
+        imgBox.className = 'slot-img-box';
+        const box = computePhotoBox(photo.width, photo.height, imgAreaWmm, imgAreaHmm, edit);
+        imgBox.style.width = `${box.drawW * pxPerMm}px`;
+        imgBox.style.height = `${box.drawH * pxPerMm}px`;
+        applyPhotoTransform(imgBox, edit, imgAreaWpx, imgAreaHpx);
         const img = document.createElement('img');
         img.className = 'slot-img';
         img.src = getPreviewUrlForPhoto(photo);
         img.draggable = false;
-        img.style.objectFit = edit.fitMode === 'fit' ? 'contain' : 'cover';
         img.style.filter = `brightness(${edit.brightness}%) contrast(${edit.contrast}%) saturate(${edit.saturation}%) sepia(${edit.sepia || 0}%)`;
-        img.style.transform = `translate(${edit.offsetX * 100}%, ${edit.offsetY * 100}%) rotate(${edit.rotation}deg) scale(${(edit.flipH ? -1 : 1) * edit.zoom}, ${(edit.flipV ? -1 : 1) * edit.zoom})`;
-        clip.appendChild(img);
+        imgBox.appendChild(img);
+        clip.appendChild(imgBox);
 
         // V13: khung viền họa tiết — vẽ lên canvas phủ trên ảnh (cùng hàm vẽ
         // với lúc xuất file nên preview nhìn sao in vậy).
@@ -2191,11 +2260,16 @@
           clip.appendChild(guideSvg);
         }
 
+<<<<<<< HEAD
         const imgBoxWmm = slot.widthMm - insets.left - insets.right;
         const imgBoxHmm = slot.heightMm - insets.top - insets.bottom;
         // Sửa I3: ngưỡng cảnh báo theo ĐÚNG DPI người dùng đã chọn (150/300/600),
         // không hard-code 180 nữa; dưới 150 DPI thì cảnh báo mạnh (màu đỏ).
         const targetDpi = Number(state.config.dpi) || 300;
+=======
+        const imgBoxWmm = imgAreaWmm;
+        const imgBoxHmm = imgAreaHmm;
+>>>>>>> e0c6eca (Keep photos uncropped by default, add delete-all button, bolder cut lines, add 10x15/13x18/15x20 sizes)
         const effDpi = computeEffectiveDpi(photo.width, photo.height, imgBoxWmm, imgBoxHmm, edit);
         if (effDpi !== null && effDpi < targetDpi) {
           const severe = effDpi < 150;
@@ -2453,9 +2527,9 @@
               offsetY: nextOffY
             };
             // Live transform update without re-rendering DOM during drag (ultra smooth on mobile!)
-            const imgEl = el.querySelector('.slot-img');
-            if (imgEl) {
-              imgEl.style.transform = `translate(${nextOffX * 100}%, ${nextOffY * 100}%) rotate(${edit.rotation}deg) scale(${(edit.flipH ? -1 : 1) * edit.zoom}, ${(edit.flipV ? -1 : 1) * edit.zoom})`;
+            const imgBox = el.querySelector('.slot-img-box');
+            if (imgBox) {
+              applyPhotoTransform(imgBox, { ...edit, offsetX: nextOffX, offsetY: nextOffY }, imgAreaWpx, imgAreaHpx);
             }
           }
         };
@@ -2502,6 +2576,7 @@
     const has = state.photos.length > 0;
     document.getElementById('trayActions').style.display = has ? 'grid' : 'none';
     document.getElementById('uploadDropzone').style.display = has ? 'none' : 'flex';
+    document.getElementById('btnDeleteAllPhotos').style.display = has ? 'inline-flex' : 'none';
     const grid = document.getElementById('photoTrayGrid');
     grid.style.display = has ? 'grid' : 'none';
     grid.innerHTML = '';
@@ -2530,8 +2605,9 @@
       bFill.title = 'Lấp đầy toàn bộ trang bằng các ảnh trong khay (xoay vòng)';
       bFill.onclick = () => {
         pushHistory();
-        const count = computeLayout(state.config).count;
+        const layout = computeLayout(state.config);
         const pg = state.pages[state.activePageIndex];
+<<<<<<< HEAD
         const ids = state.photos.map((x) => x.id);
         if (!ids.length) return;
         // Chuỗi lấp đầy bắt đầu từ chính ảnh của nút vừa bấm, rồi xoay vòng
@@ -2545,6 +2621,12 @@
             ? `Đã lấp đầy ${count} ô trên trang ${state.activePageIndex + 1} bằng ảnh này`
             : `Đã lấp đầy ${count} ô trên trang ${state.activePageIndex + 1} bằng ${ids.length} ảnh trong khay`
         );
+=======
+        for (let i = 0; i < layout.count; i++) {
+          pg.slots[i] = { photoId: p.id, edit: buildSmartSlotEdit(p, layout) };
+        }
+        showToast(`Đã lấp đầy ${layout.count} ô trên trang ${state.activePageIndex + 1}`);
+>>>>>>> e0c6eca (Keep photos uncropped by default, add delete-all button, bolder cut lines, add 10x15/13x18/15x20 sizes)
         renderWorkspace();
       };
 
@@ -3178,6 +3260,12 @@
       applyQuickA4Mode(70, 100, 3, 2, 0, 'A4 • 7×10 cm');
     document.getElementById('btnQuickPhotocard').onclick = () =>
       applyQuickA4Mode(55, 85, 5, 3, 3, 'A4 • Photocard 5.5×8.5 cm');
+    document.getElementById('btnQuick10x15').onclick = () =>
+      applyQuickA4Mode(100, 150, 5, 4, 0, 'A4 • Ảnh 10×15 cm');
+    document.getElementById('btnQuick13x18').onclick = () =>
+      applyQuickA4Mode(130, 180, 8, 4, 0, 'A4 • Ảnh 13×18 cm');
+    document.getElementById('btnQuick15x20').onclick = () =>
+      applyQuickA4Mode(150, 200, 5, 4, 0, 'A4 • Ảnh 15×20 cm');
 
     document.querySelectorAll('#autoStyleGroup .style-pill').forEach((btn) => {
       btn.onclick = () => {
@@ -3311,11 +3399,53 @@
       renderEditor();
     };
 
+    // Delete every photo (tray + all pages). Uploaded photos are not part of undo snapshots,
+    // so this asks for confirmation first and then clears the undo history as well.
+    const deleteAllModal = document.getElementById('deleteAllModal');
+    const closeDeleteAllModal = () => { deleteAllModal.style.display = 'none'; };
+    document.getElementById('btnDeleteAllPhotos').onclick = () => {
+      if (!state.photos.length) return;
+      const placed = state.pages.reduce(
+        (n, pg) => n + Object.values(pg.slots).filter((s) => s && s.photoId).length,
+        0
+      );
+      document.getElementById('deleteAllText').textContent =
+        `Toàn bộ ${state.photos.length} ảnh trong khay và ${placed} ảnh đã xếp trên ${state.pages.length} trang sẽ bị xóa khỏi ứng dụng. Không thể hoàn tác.`;
+      deleteAllModal.style.display = 'flex';
+    };
+    document.getElementById('btnCloseDeleteAll').onclick = closeDeleteAllModal;
+    document.getElementById('btnCancelDeleteAll').onclick = closeDeleteAllModal;
+    deleteAllModal.onclick = (e) => { if (e.target === deleteAllModal) closeDeleteAllModal(); };
+    document.getElementById('btnConfirmDeleteAll').onclick = () => {
+      const total = state.photos.length;
+      state.photos.forEach((p) => URL.revokeObjectURL(p.url));
+      state.photos = [];
+      state.pages = [{ id: uid('page'), slots: {} }];
+      state.activePageIndex = 0;
+      state.selectedSlotIndex = null;
+      state.swapSourceSlotIndex = null;
+      state.pickerTargetSlotIndex = null;
+      state.historyPast = [];
+      state.historyFuture = [];
+      document.getElementById('slotPickerModal').style.display = 'none';
+      closeDeleteAllModal();
+      showToast(`Đã xóa tất cả ${total} ảnh`);
+      renderAll();
+    };
+
     // Editor controls
     const editActive = (patch) => {
       if (state.selectedSlotIndex !== null) updateSlotEdit(state.selectedSlotIndex, patch);
     };
-    document.getElementById('btnFitFill').onclick = () => { pushHistory(); editActive({ fitMode: 'fill' }); };
+    // Switching to 'fill' crops the photo: start from the smart portrait framing so heads stay in frame
+    document.getElementById('btnFitFill').onclick = () => {
+      const sd = state.pages[state.activePageIndex].slots[state.selectedSlotIndex];
+      const photo = sd ? getPhotoById(sd.photoId) : null;
+      if (!photo) return;
+      pushHistory();
+      const shift = getPortraitFramingOffset(photo, computeLayout(state.config), sd.edit?.rotation || 0);
+      editActive({ fitMode: 'fill', ...shift });
+    };
     document.getElementById('btnFitContain').onclick = () => { pushHistory(); editActive({ fitMode: 'fit' }); };
     document.getElementById('btnRot90').onclick = () => {
       const sd = state.pages[state.activePageIndex].slots[state.selectedSlotIndex];
@@ -3441,6 +3571,7 @@
     document.getElementById('rngBright').oninput = (e) => editActive({ brightness: Number(e.target.value), filterPreset: 'custom' });
     document.getElementById('rngContrast').oninput = (e) => editActive({ contrast: Number(e.target.value), filterPreset: 'custom' });
     document.getElementById('rngSat').oninput = (e) => editActive({ saturation: Number(e.target.value), filterPreset: 'custom' });
+<<<<<<< HEAD
     document.getElementById('btnResetSlot').onclick = () => {
       // Sửa: "Đặt lại" giờ hoàn tác cả làm trắng nền — trả ô về ảnh gốc
       // trước khi làm trắng (nhờ whitenedFrom ghi lúc tạo ảnh trắng nền).
@@ -3461,6 +3592,15 @@
         showToast('Đã đặt lại về ảnh gốc.');
       }
       editActive({ ...DEFAULT_EDIT });
+=======
+    // Reset puts the photo back to how it was first placed (default fit, auto orientation, no adjustments)
+    document.getElementById('btnResetSlot').onclick = () => {
+      const sd = state.pages[state.activePageIndex].slots[state.selectedSlotIndex];
+      const photo = sd ? getPhotoById(sd.photoId) : null;
+      if (!photo) return;
+      pushHistory();
+      editActive(buildSmartSlotEdit(photo, computeLayout(state.config)));
+>>>>>>> e0c6eca (Keep photos uncropped by default, add delete-all button, bolder cut lines, add 10x15/13x18/15x20 sizes)
     };
     document.getElementById('btnClearSlot').onclick = () => {
       if (state.selectedSlotIndex !== null) {
